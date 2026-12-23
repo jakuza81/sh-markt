@@ -123,8 +123,11 @@
         </div>
         <p id="detail-description" class="text-sm text-slate-700 whitespace-pre-line leading-relaxed mb-5"></p>
         <div id="detail-actions" class="flex gap-2"></div>
-        <div id="detail-report-wrap" class="mt-3 pt-3 border-t border-slate-100 text-right hidden">
-          <button type="button" onclick="reportActiveListing()" class="text-xs text-red-600 hover:text-red-700 hover:underline font-medium">
+        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+          <button type="button" onclick="shareActiveListing()" class="text-xs text-emerald-700 hover:text-emerald-800 hover:underline font-medium">
+            ↗ Inserat teilen
+          </button>
+          <button type="button" id="detail-report-btn" onclick="reportActiveListing()" class="text-xs text-red-600 hover:text-red-700 hover:underline font-medium hidden">
             🚩 Inserat melden (DSA)
           </button>
         </div>
@@ -596,8 +599,36 @@
            <button onclick="closeDetailModal(); openMsgModal('${item.id}', '${item.user_id}', '${safeTitle}', false)" class="flex-1 text-sm bg-emerald-700 text-white font-semibold py-2.5 rounded-lg hover:bg-emerald-800">
              Nachricht schreiben
            </button>`;
-      const reportWrap = document.getElementById('detail-report-wrap');
-      if (reportWrap) reportWrap.classList.toggle('hidden', isOwner);
+      const reportBtn = document.getElementById('detail-report-btn');
+      if (reportBtn) reportBtn.classList.toggle('hidden', isOwner);
+    }
+
+    async function shareActiveListing() {
+      const item = activeDetailListing;
+      if (!item) return;
+      const shareUrl = `${window.location.origin}${window.location.pathname}`;
+      const shareText = `${item.title} (${formatPrice(item)}) in ${item.location} auf SH-Markt`;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `${item.title} – SH-Markt`,
+            text: shareText,
+            url: shareUrl
+          });
+          return;
+        } catch (_e) {
+          // Nutzer hat Teilen abgebrochen
+          return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(`${shareText} – ${shareUrl}`);
+        showToast('Link in die Zwischenablage kopiert!');
+      } catch (_e) {
+        showToast('Link konnte nicht kopiert werden.', 'error');
+      }
     }
 
     function reportActiveListing() {
