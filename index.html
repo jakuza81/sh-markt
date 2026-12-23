@@ -121,12 +121,12 @@
           <span id="detail-meta"></span>
           <span id="detail-views" class="inline-flex items-center gap-1 font-medium text-slate-600"></span>
         </div>
+        <button type="button" onclick="shareActiveListing()" class="w-full mb-4 bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-semibold text-sm py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition">
+          <span>↗</span><span>Inserat teilen (WhatsApp, Facebook &amp; Co.)</span>
+        </button>
         <p id="detail-description" class="text-sm text-slate-700 whitespace-pre-line leading-relaxed mb-5"></p>
         <div id="detail-actions" class="flex gap-2"></div>
-        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-          <button type="button" onclick="shareActiveListing()" class="text-xs text-emerald-700 hover:text-emerald-800 hover:underline font-medium">
-            ↗ Inserat teilen
-          </button>
+        <div class="mt-3 pt-3 border-t border-slate-100 flex justify-end">
           <button type="button" id="detail-report-btn" onclick="reportActiveListing()" class="text-xs text-red-600 hover:text-red-700 hover:underline font-medium hidden">
             🚩 Inserat melden (DSA)
           </button>
