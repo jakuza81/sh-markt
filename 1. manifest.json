@@ -1,0 +1,18 @@
+{
+  "name": "SH-Markt",
+  "short_name": "SH-Markt",
+  "description": "Regionaler Marktplatz für Schleswig-Holstein",
+  "start_url": "/sh-markt/",
+  "scope": "/sh-markt/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#047857",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
