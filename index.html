@@ -211,4 +211,725 @@
 
   <script>
     const SUPABASE_URL = 'https://gklnrjppyjnjptqkgqzy.supabase.co';
-    const
+    const SUPABASE_KEY = 'sb_publishable_S_wNHMW_xre2bkkHq_mE0A_8srmDVRi';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let isRegisterMode = false;
+    let allListings = [];
+    let favoriteIds = new Set();
+    let favoritePrices = {};
+    let showOnlyFavorites = false;
+    let activeMsgTarget = null;
+    let editingListingId = null;
+    let editingImages = [];
+    let pendingDeleteId = null;
+    let activeDetailListing = null;
+    let activeDetailImgIdx = 0;
+    const cardImageIndex = {};
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    function handleTouchStart(e) {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }
+
+    function handleCardTouchEnd(e, listingId) {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      const dy = e.changedTouches[0].screenY - touchStartY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        e.stopPropagation();
+        changeCardImage(listingId, dx < 0 ? 1 : -1, e);
+      }
+    }
+
+    function handleDetailTouchEnd(e) {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      const dy = e.changedTouches[0].screenY - touchStartY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        changeDetailImage(dx < 0 ? 1 : -1);
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-red-600' : 'bg-emerald-700';
+      toast.className = `${bgClass} text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg text-center transition-opacity duration-300 mb-2`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function getListingImages(item) {
+      if (Array.isArray(item.images) && item.images.length > 0) return item.images;
+      if (item.image_url) return [item.image_url];
+      return [];
+    }
+
+    function formatPrice(item) {
+      return item.price_type === 'Zu verschenken'
+        ? 'Zu verschenken'
+        : `${Number(item.price).toFixed(2)} € ${item.price_type || ''}`;
+    }
+
+    function getPriceBadgeHtml(item, isFav) {
+      const savedPrice = favoritePrices[item.id];
+      if (!isFav || savedPrice === undefined) return '';
+      const currentPrice = Number(item.price);
+      if (currentPrice < savedPrice) {
+        return `<span class="inline-block mb-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">↓ Preis gesenkt (war ${savedPrice.toFixed(2)} €)</span>`;
+      }
+      if (currentPrice > savedPrice) {
+        return `<span class="inline-block mb-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">↑ Preis geändert (war ${savedPrice.toFixed(2)} €)</span>`;
+      }
+      return '';
+    }
+
+    function changeCardImage(listingId, delta, e) {
+      if (e) e.stopPropagation();
+      const item = allListings.find(l => l.id === listingId);
+      if (!item) return;
+      const imgs = getListingImages(item);
+      if (imgs.length <= 1) return;
+      const current = cardImageIndex[listingId] || 0;
+      const next = (current + delta + imgs.length) % imgs.length;
+      cardImageIndex[listingId] = next;
+      const imgEl = document.getElementById(`card-img-${listingId}`);
+      const counterEl = document.getElementById(`card-img-counter-${listingId}`);
+      if (imgEl) imgEl.src = imgs[next];
+      if (counterEl) counterEl.textContent = `${next + 1} / ${imgs.length}`;
+    }
+
+    async function loadFavorites() {
+      if (!currentUser) {
+        favoriteIds = new Set();
+        favoritePrices = {};
+        return;
+      }
+      const { data, error } = await db
+        .from('favorites')
+        .select('listing_id, saved_price')
+        .eq('user_id', currentUser.id);
+      if (!error && data) {
+        favoriteIds = new Set(data.map(f => f.listing_id));
+        favoritePrices = {};
+        data.forEach(f => {
+          if (f.saved_price !== null && f.saved_price !== undefined) {
+            favoritePrices[f.listing_id] = Number(f.saved_price);
+          }
+        });
+      }
+    }
+
+    async function toggleFavorite(listingId, e) {
+      if (e) e.stopPropagation();
+      if (!currentUser) {
+        showToast('Bitte melde dich an, um Favoriten zu speichern.', 'error');
+        openAuthModal();
+        return;
+      }
+      const item = allListings.find(l => l.id === listingId);
+      if (favoriteIds.has(listingId)) {
+        const { error } = await db
+          .from('favorites')
+          .delete()
+          .eq('user_id', currentUser.id)
+          .eq('listing_id', listingId);
+        if (error) return showToast('Fehler: ' + error.message, 'error');
+        favoriteIds.delete(listingId);
+        delete favoritePrices[listingId];
+        showToast('Aus Favoriten entfernt.');
+      } else {
+        const currentPrice = item ? Number(item.price) : null;
+        const { error } = await db
+          .from('favorites')
+          .insert([{ user_id: currentUser.id, listing_id: listingId, saved_price: currentPrice }]);
+        if (error) return showToast('Fehler: ' + error.message, 'error');
+        favoriteIds.add(listingId);
+        if (currentPrice !== null) favoritePrices[listingId] = currentPrice;
+        showToast('Zu Favoriten hinzugefügt ♥');
+      }
+      renderListings();
+      if (activeDetailListing && activeDetailListing.id === listingId) {
+        renderDetailActions(activeDetailListing);
+      }
+    }
+
+    function toggleFavoritesFilter() {
+      if (!currentUser) {
+        showToast('Bitte melde dich an, um deine Favoriten zu sehen.', 'error');
+        openAuthModal();
+        return;
+      }
+      showOnlyFavorites = !showOnlyFavorites;
+      const btn = document.getElementById('btn-filter-favorites');
+      if (showOnlyFavorites) {
+        btn.classList.add('bg-emerald-700', 'text-white', 'border-emerald-700');
+        btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+      } else {
+        btn.classList.remove('bg-emerald-700', 'text-white', 'border-emerald-700');
+        btn.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+      }
+      renderListings();
+    }
+
+    async function openDetailModal(listingId) {
+      const item = allListings.find(l => l.id === listingId);
+      if (!item) return;
+      activeDetailListing = item;
+      activeDetailImgIdx = cardImageIndex[listingId] || 0;
+
+      // Aufruf hochzählen
+      const { error: viewErr } = await db.rpc('increment_listing_views', { listing_id: listingId });
+      if (!viewErr) {
+        item.views = (item.views || 0) + 1;
+        renderListings();
+      }
+
+      updateDetailView();
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function updateDetailView() {
+      const item = activeDetailListing;
+      if (!item) return;
+      const imgs = getListingImages(item);
+      const imgEl = document.getElementById('detail-img');
+      const noImgEl = document.getElementById('detail-no-img');
+      const prevBtn = document.getElementById('detail-prev');
+      const nextBtn = document.getElementById('detail-next');
+      const counterEl = document.getElementById('detail-counter');
+
+      if (imgs.length > 0) {
+        if (activeDetailImgIdx >= imgs.length) activeDetailImgIdx = 0;
+        imgEl.src = imgs[activeDetailImgIdx];
+        imgEl.classList.remove('hidden');
+        noImgEl.classList.add('hidden');
+        const multi = imgs.length > 1;
+        prevBtn.classList.toggle('hidden', !multi);
+        nextBtn.classList.toggle('hidden', !multi);
+        counterEl.classList.toggle('hidden', !multi);
+        counterEl.textContent = `${activeDetailImgIdx + 1} / ${imgs.length}`;
+      } else {
+        imgEl.classList.add('hidden');
+        noImgEl.classList.remove('hidden');
+        prevBtn.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+        counterEl.classList.add('hidden');
+      }
+
+      const badgeEl = document.getElementById('detail-price-badge');
+      const badgeHtml = getPriceBadgeHtml(item, favoriteIds.has(item.id));
+      badgeEl.innerHTML = badgeHtml;
+      badgeEl.classList.toggle('hidden', !badgeHtml);
+
+      document.getElementById('detail-title').textContent = item.title || '';
+      document.getElementById('detail-price').textContent = formatPrice(item);
+      document.getElementById('detail-meta').textContent = `${item.category} · ${item.condition} · ${item.location}`;
+      document.getElementById('detail-views').textContent = `👁 ${item.views || 0} Aufrufe`;
+      document.getElementById('detail-description').textContent = item.description || 'Keine Beschreibung hinterlegt.';
+      renderDetailActions(item);
+    }
+
+    function renderDetailActions(item) {
+      const isOwner = currentUser && currentUser.id === item.user_id;
+      const isFav = favoriteIds.has(item.id);
+      const safeTitle = (item.title || '').replace(/'/g, "\\'");
+      const container = document.getElementById('detail-actions');
+      container.innerHTML = isOwner
+        ? `<button onclick="closeDetailModal(); openEditListing('${item.id}')" class="flex-1 text-sm bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-lg hover:bg-slate-200">Bearbeiten</button>
+           <button onclick="closeDetailModal(); requestDeleteListing('${item.id}')" class="flex-1 text-sm bg-red-50 text-red-600 font-semibold py-2.5 rounded-lg hover:bg-red-100">Löschen</button>`
+        : `<button onclick="toggleFavorite('${item.id}')" class="px-4 text-sm border rounded-lg font-semibold ${isFav ? 'bg-red-50 border-red-200 text-red-600' : 'bg-white border-slate-300 text-slate-700'}">
+             ${isFav ? '♥ Gemerkt' : '♡ Merken'}
+           </button>
+           <button onclick="closeDetailModal(); openMsgModal('${item.id}', '${item.user_id}', '${safeTitle}', false)" class="flex-1 text-sm bg-emerald-700 text-white font-semibold py-2.5 rounded-lg hover:bg-emerald-800">
+             Nachricht schreiben
+           </button>`;
+    }
+
+    function changeDetailImage(delta) {
+      if (!activeDetailListing) return;
+      const imgs = getListingImages(activeDetailListing);
+      if (imgs.length <= 1) return;
+      activeDetailImgIdx = (activeDetailImgIdx + delta + imgs.length) % imgs.length;
+      updateDetailView();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      activeDetailListing = null;
+    }
+
+    function renderExistingImagesPreview() {
+      const container = document.getElementById('existing-images-preview');
+      if (!editingImages.length) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = editingImages.map((url, idx) => `
+        <div class="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200">
+          <img src="${url}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeExistingImage(${idx})" class="absolute top-0.5 right-0.5 bg-red-600 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center shadow">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function removeExistingImage(idx) {
+      editingImages.splice(idx, 1);
+      renderExistingImagesPreview();
+    }
+
+    function previewSelectedFiles() {
+      const input = document.getElementById('new-image-file');
+      const container = document.getElementById('new-images-preview');
+      const files = Array.from(input.files || []);
+      if (!files.length) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = files.map(file => {
+        const url = URL.createObjectURL(file);
+        return `
+          <div class="w-16 h-16 rounded-lg overflow-hidden border border-emerald-400">
+            <img src="${url}" class="w-full h-full object-cover" />
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function init() {
+      const { data: { session } } = await db.auth.getSession();
+      currentUser = session?.user || null;
+      updateAuthUI();
+      await loadFavorites();
+      db.auth.onAuthStateChange(async (_event, session) => {
+        currentUser = session?.user || null;
+        if (!currentUser) showOnlyFavorites = false;
+        updateAuthUI();
+        await loadFavorites();
+        renderListings();
+      });
+      await loadListings();
+    }
+
+    function updateAuthUI() {
+      const btnAuth = document.getElementById('btn-auth');
+      const btnNew = document.getElementById('btn-new-listing');
+      const btnMsg = document.getElementById('btn-messages');
+      if (currentUser) {
+        btnAuth.textContent = 'Abmelden';
+        btnAuth.onclick = logout;
+        btnNew.classList.remove('hidden');
+        btnMsg.classList.remove('hidden');
+      } else {
+        btnAuth.textContent = 'Anmelden';
+        btnAuth.onclick = openAuthModal;
+        btnNew.classList.add('hidden');
+        btnMsg.classList.add('hidden');
+      }
+    }
+
+    function showTab(tab) {
+      document.getElementById('tab-market').classList.toggle('hidden', tab !== 'market');
+      document.getElementById('tab-messages').classList.toggle('hidden', tab !== 'messages');
+      if (tab === 'messages') loadMessages();
+    }
+
+    function openAuthModal() {
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function toggleAuthMode() {
+      isRegisterMode = !isRegisterMode;
+      document.getElementById('auth-title').textContent = isRegisterMode ? 'Registrieren' : 'Anmelden';
+      document.getElementById('auth-submit').textContent = isRegisterMode ? 'Konto erstellen' : 'Anmelden';
+      document.getElementById('auth-switch-text').textContent = isRegisterMode ? 'Schon ein Konto?' : 'Noch kein Konto?';
+      document.getElementById('auth-switch-btn').textContent = isRegisterMode ? 'Anmelden' : 'Registrieren';
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const errEl = document.getElementById('auth-error');
+      errEl.classList.add('hidden');
+      let res;
+      if (isRegisterMode) {
+        res = await db.auth.signUp({ email, password });
+        if (!res.error) {
+          showToast('Konto erstellt! Falls nötig, bestätige kurz deine E-Mail-Adresse.');
+          closeAuthModal();
+          return;
+        }
+      } else {
+        res = await db.auth.signInWithPassword({ email, password });
+        if (!res.error) {
+          showToast('Erfolgreich angemeldet!');
+          closeAuthModal();
+          return;
+        }
+      }
+      errEl.textContent = res.error.message;
+      errEl.classList.remove('hidden');
+    }
+
+    async function logout() {
+      await db.auth.signOut();
+      showToast('Erfolgreich abgemeldet.');
+      showTab('market');
+    }
+
+    async function loadListings() {
+      const status = document.getElementById('market-status');
+      const { data, error } = await db
+        .from('listings')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) {
+        status.textContent = 'Fehler beim Laden: ' + error.message;
+        status.classList.remove('hidden');
+        return;
+      }
+      allListings = data || [];
+      renderListings();
+    }
+
+    function renderListings() {
+      const grid = document.getElementById('listings-grid');
+      const status = document.getElementById('market-status');
+      const q = document.getElementById('search-input').value.toLowerCase().trim();
+      const cat = document.getElementById('filter-category').value;
+
+      const filtered = allListings.filter(item => {
+        const matchCat = !cat || item.category === cat;
+        const matchFav = !showOnlyFavorites || favoriteIds.has(item.id);
+        const matchQ = !q
+          || (item.title || '').toLowerCase().includes(q)
+          || (item.location || '').toLowerCase().includes(q)
+          || (item.category || '').toLowerCase().includes(q);
+        return matchCat && matchFav && matchQ;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        status.textContent = showOnlyFavorites
+          ? 'Du hast noch keine Favoriten gespeichert.'
+          : 'Noch keine Inserate gefunden.';
+        status.classList.remove('hidden');
+        return;
+      }
+
+      status.classList.add('hidden');
+      grid.innerHTML = filtered.map(item => {
+        const isOwner = currentUser && currentUser.id === item.user_id;
+        const isFav = favoriteIds.has(item.id);
+        const priceLabel = formatPrice(item);
+        const priceBadgeHtml = getPriceBadgeHtml(item, isFav);
+        const imgs = getListingImages(item);
+        const currentIdx = cardImageIndex[item.id] || 0;
+        const safeCurrentIdx = currentIdx < imgs.length ? currentIdx : 0;
+
+        const favBtnHtml = `
+          <button type="button" onclick="toggleFavorite('${item.id}', event)" title="Merken"
+            class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center shadow text-base transition ${isFav ? 'bg-red-500 text-white' : 'bg-white/90 text-slate-600 hover:text-red-500'}">
+            ${isFav ? '♥' : '♡'}
+          </button>
+        `;
+
+        let imageHtml = `
+          <div class="relative w-full h-48 bg-slate-100 flex items-center justify-center text-slate-400 text-sm cursor-pointer" onclick="openDetailModal('${item.id}')">
+            Kein Foto
+            ${favBtnHtml}
+          </div>`;
+
+        if (imgs.length > 0) {
+          imageHtml = `
+            <div class="relative w-full h-48 bg-slate-100 cursor-pointer" onclick="openDetailModal('${item.id}')" ontouchstart="handleTouchStart(event)" ontouchend="handleCardTouchEnd(event, '${item.id}')">
+              <img id="card-img-${item.id}" src="${imgs[safeCurrentIdx]}" alt="${item.title}" class="w-full h-48 object-cover" />
+              ${favBtnHtml}
+              ${imgs.length > 1 ? `
+                <button type="button" onclick="changeCardImage('${item.id}', -1, event)" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-black/70">‹</button>
+                <button type="button" onclick="changeCardImage('${item.id}', 1, event)" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-black/70">›</button>
+                <span id="card-img-counter-${item.id}" class="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">${safeCurrentIdx + 1} / ${imgs.length}</span>
+              ` : ''}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+            ${imageHtml}
+            <div class="p-4 flex flex-col flex-1">
+              ${priceBadgeHtml}
+              <div class="flex justify-between items-start gap-2 mb-1 cursor-pointer" onclick="openDetailModal('${item.id}')">
+                <h3 class="font-bold text-base leading-snug hover:text-emerald-700">${item.title}</h3>
+                <span class="text-emerald-700 font-bold text-sm whitespace-nowrap">${priceLabel}</span>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+                <span>${item.category} · ${item.condition} · ${item.location}</span>
+                <span class="whitespace-nowrap ml-2" title="Aufrufe">👁 ${item.views || 0}</span>
+              </div>
+              <p class="text-sm text-slate-600 mb-4 flex-1 line-clamp-2 cursor-pointer" onclick="openDetailModal('${item.id}')">${item.description || ''}</p>
+              <div class="flex gap-2 mt-auto">
+                ${isOwner
+                  ? `<button onclick="openEditListing('${item.id}')" class="flex-1 text-xs bg-slate-100 text-slate-700 font-semibold py-2 rounded-lg hover:bg-slate-200">Bearbeiten</button>
+                     <button onclick="requestDeleteListing('${item.id}')" class="flex-1 text-xs bg-red-50 text-red-600 font-semibold py-2 rounded-lg hover:bg-red-100">Löschen</button>`
+                  : `<button onclick="openMsgModal('${item.id}', '${item.user_id}', '${(item.title || '').replace(/'/g, "\\'")}', false)" class="w-full text-xs bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">Nachricht schreiben</button>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openNewListing() {
+      if (!currentUser) return openAuthModal();
+      editingListingId = null;
+      editingImages = [];
+      document.getElementById('listing-form').reset();
+      document.getElementById('new-location').value = 'Büdelsdorf';
+      document.getElementById('existing-images-preview').innerHTML = '';
+      document.getElementById('new-images-preview').innerHTML = '';
+      document.getElementById('listing-modal-title').textContent = 'Neues Inserat erstellen';
+      document.getElementById('listing-submit').textContent = 'Inserat veröffentlichen';
+      document.getElementById('listing-error').classList.add('hidden');
+      document.getElementById('listing-modal').classList.remove('hidden');
+    }
+
+    function openEditListing(id) {
+      if (!currentUser) return openAuthModal();
+      const item = allListings.find(l => l.id === id);
+      if (!item) return;
+      editingListingId = id;
+      editingImages = [...getListingImages(item)];
+      document.getElementById('new-title').value = item.title || '';
+      document.getElementById('new-category').value = item.category || 'Elektronik';
+      document.getElementById('new-price').value = item.price ?? 0;
+      document.getElementById('new-price-type').value = item.price_type || 'VB';
+      document.getElementById('new-condition').value = item.condition || 'Gebraucht';
+      document.getElementById('new-location').value = item.location || 'Büdelsdorf';
+      document.getElementById('new-description').value = item.description || '';
+      document.getElementById('new-image-file').value = '';
+      document.getElementById('new-images-preview').innerHTML = '';
+      renderExistingImagesPreview();
+      document.getElementById('listing-modal-title').textContent = 'Inserat bearbeiten';
+      document.getElementById('listing-submit').textContent = 'Änderungen speichern';
+      document.getElementById('listing-error').classList.add('hidden');
+      document.getElementById('listing-modal').classList.remove('hidden');
+    }
+
+    function closeNewListing() {
+      document.getElementById('listing-modal').classList.add('hidden');
+      editingListingId = null;
+      editingImages = [];
+    }
+
+    async function saveListing(e) {
+      e.preventDefault();
+      if (!currentUser) return openAuthModal();
+      const errEl = document.getElementById('listing-error');
+      const submitBtn = document.getElementById('listing-submit');
+      errEl.classList.add('hidden');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Wird gespeichert...';
+
+      const fileInput = document.getElementById('new-image-file');
+      const files = Array.from(fileInput.files || []);
+      const uploadedUrls = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const ext = file.name.split('.').pop();
+        const fileName = `${currentUser.id}/${Date.now()}_${i}.${ext}`;
+        const { error: uploadError } = await db.storage
+          .from('listing-images')
+          .upload(fileName, file);
+        if (uploadError) {
+          errEl.textContent = 'Bild-Upload fehlgeschlagen: ' + uploadError.message;
+          errEl.classList.remove('hidden');
+          submitBtn.disabled = false;
+          submitBtn.textContent = editingListingId ? 'Änderungen speichern' : 'Inserat veröffentlichen';
+          return;
+        }
+        const { data: urlData } = db.storage
+          .from('listing-images')
+          .getPublicUrl(fileName);
+        uploadedUrls.push(urlData.publicUrl);
+      }
+
+      const finalImages = [...editingImages, ...uploadedUrls];
+
+      const payload = {
+        title: document.getElementById('new-title').value,
+        category: document.getElementById('new-category').value,
+        price: Number(document.getElementById('new-price').value),
+        price_type: document.getElementById('new-price-type').value,
+        condition: document.getElementById('new-condition').value,
+        location: document.getElementById('new-location').value,
+        description: document.getElementById('new-description').value,
+        images: finalImages,
+        image_url: finalImages.length > 0 ? finalImages[0] : null
+      };
+
+      let error;
+      if (editingListingId) {
+        const res = await db
+          .from('listings')
+          .update(payload)
+          .eq('id', editingListingId)
+          .eq('user_id', currentUser.id);
+        error = res.error;
+      } else {
+        payload.user_id = currentUser.id;
+        const res = await db.from('listings').insert([payload]);
+        error = res.error;
+      }
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = editingListingId ? 'Änderungen speichern' : 'Inserat veröffentlichen';
+
+      if (error) {
+        errEl.textContent = error.message;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const wasEdit = !!editingListingId;
+      e.target.reset();
+      document.getElementById('new-location').value = 'Büdelsdorf';
+      closeNewListing();
+      showToast(wasEdit ? 'Inserat aktualisiert!' : 'Inserat veröffentlicht!');
+      await loadListings();
+    }
+
+    function requestDeleteListing(id) {
+      pendingDeleteId = id;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      pendingDeleteId = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    async function confirmDeleteListing() {
+      if (!pendingDeleteId) return;
+      const id = pendingDeleteId;
+      closeConfirmModal();
+      const { error } = await db.from('listings').delete().eq('id', id);
+      if (error) return showToast('Fehler beim Löschen: ' + error.message, 'error');
+      showToast('Inserat gelöscht.');
+      await loadListings();
+    }
+
+    function openMsgModal(listingId, receiverId, title, isReply = false) {
+      if (!currentUser) return openAuthModal();
+      activeMsgTarget = { listingId, receiverId, title };
+      document.getElementById('msg-modal-heading').textContent = isReply ? 'Antwort senden' : 'Nachricht senden';
+      document.getElementById('msg-listing-title').textContent = 'Zu: ' + (title || 'Inserat');
+      document.getElementById('msg-content').value = '';
+      document.getElementById('msg-offer').value = '';
+      document.getElementById('msg-error').classList.add('hidden');
+      document.getElementById('msg-modal').classList.remove('hidden');
+    }
+
+    function closeMsgModal() {
+      document.getElementById('msg-modal').classList.add('hidden');
+      activeMsgTarget = null;
+    }
+
+    async function sendMessage(e) {
+      e.preventDefault();
+      if (!currentUser || !activeMsgTarget) return;
+      const offerVal = document.getElementById('msg-offer').value;
+      const payload = {
+        listing_id: activeMsgTarget.listingId,
+        sender_id: currentUser.id,
+        receiver_id: activeMsgTarget.receiverId,
+        content: document.getElementById('msg-content').value,
+        offer_price: offerVal ? Number(offerVal) : null
+      };
+      const { error } = await db.from('messages').insert([payload]);
+      if (error) {
+        const errEl = document.getElementById('msg-error');
+        errEl.textContent = error.message;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      e.target.reset();
+      closeMsgModal();
+      showToast('Nachricht gesendet!');
+      if (!document.getElementById('tab-messages').classList.contains('hidden')) {
+        await loadMessages();
+      }
+    }
+
+    async function loadMessages() {
+      const container = document.getElementById('messages-list');
+      if (!currentUser) {
+        container.innerHTML = '<p class="text-sm text-slate-500">Bitte melde dich an, um Nachrichten zu sehen.</p>';
+        return;
+      }
+      const { data, error } = await db
+        .from('messages')
+        .select('*')
+        .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+        .order('created_at', { ascending: false });
+      if (error) {
+        container.innerHTML = `<p class="text-sm text-red-600">Fehler: ${error.message}</p>`;
+        return;
+      }
+      if (!data || data.length === 0) {
+        container.innerHTML = '<p class="text-sm text-slate-500">Noch keine Nachrichten vorhanden.</p>';
+        return;
+      }
+      container.innerHTML = data.map(m => {
+        const isSender = m.sender_id === currentUser.id;
+        const listing = allListings.find(l => l.id === m.listing_id);
+        const listingTitle = listing ? listing.title : 'Inserat';
+        const safeTitle = listingTitle.replace(/'/g, "\\'");
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="flex justify-between items-center text-xs text-slate-500 mb-1">
+              <span class="font-semibold ${isSender ? 'text-emerald-700' : 'text-blue-700'}">
+                ${isSender ? 'Gesendet' : 'Erhalten'} · ${listingTitle}
+              </span>
+              <span>${new Date(m.created_at).toLocaleString('de-DE')}</span>
+            </div>
+            <p class="text-sm text-slate-800">${m.content}</p>
+            ${m.offer_price ? `<p class="text-xs font-semibold text-emerald-700 mt-2">Preisvorschlag: ${Number(m.offer_price).toFixed(2)} €</p>` : ''}
+            ${!isSender
+              ? `<div class="mt-3 pt-2 border-t border-slate-100">
+                   <button onclick="openMsgModal('${m.listing_id}', '${m.sender_id}', '${safeTitle}', true)" class="text-xs bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-800">
+                     Antworten
+                   </button>
+                 </div>`
+              : ''
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    init();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
