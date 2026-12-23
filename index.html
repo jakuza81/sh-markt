@@ -3,48 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SH-Markt – Kleinanzeigen für Büdelsdorf & Schleswig-Holstein</title>
+  <title>SH-Markt – Regionaler Marktplatz</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Header -->
-  <header class="bg-emerald-700 text-white shadow sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+  <!-- Kopfzeile -->
+  <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 cursor-pointer" onclick="showTab('market')">
-        <span class="text-2xl">🛍️</span>
-        <div>
-          <h1 class="font-bold text-lg leading-tight">SH-Markt</h1>
-          <p class="text-xs text-emerald-100">Büdelsdorf &amp; Schleswig-Holstein</p>
-        </div>
+        <span class="text-xl font-bold tracking-tight">SH-Markt</span>
       </div>
-
-      <div class="flex items-center gap-2">
-        <button id="btn-new" onclick="openNewListing()" class="hidden bg-white text-emerald-800 font-semibold text-sm px-3 py-1.5 rounded-lg hover:bg-emerald-50">
+      <div class="flex items-center gap-2 text-sm">
+        <button id="btn-new-listing" onclick="openNewListing()" class="hidden bg-white text-emerald-800 font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-50">
           + Inserieren
         </button>
-        <button id="btn-messages" onclick="showTab('messages')" class="hidden bg-emerald-600 text-white text-sm px-3 py-1.5 rounded-lg hover:bg-emerald-500">
+        <button id="btn-messages" onclick="showTab('messages')" class="hidden bg-emerald-600 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-500">
           Nachrichten
         </button>
-        <button id="btn-auth" onclick="openAuthModal()" class="bg-emerald-900 text-white text-sm px-3 py-1.5 rounded-lg hover:bg-emerald-950">
+        <button id="btn-auth" onclick="openAuthModal()" class="bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-900">
           Anmelden
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1">
+  <!-- Hauptbereich -->
+  <main class="max-w-5xl mx-auto w-full px-4 py-6 flex-1">
 
-    <!-- Marktplatz Ansicht -->
+    <!-- Marktplatz-Ansicht -->
     <section id="tab-market">
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col sm:flex-row gap-3">
-        <input id="search-input" type="text" placeholder="Wonach suchst du? (z. B. Fahrrad, Sofa...)"
-          class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          oninput="renderListings()" />
-        <select id="category-filter" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" onchange="renderListings()">
-          <option value="Alle">Alle Kategorien</option>
+      <div class="flex flex-col sm:flex-row gap-3 mb-6">
+        <input id="search-input" type="text" oninput="renderListings()" placeholder="Suchen nach Titel, Ort, Kategorie..."
+          class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+        <select id="filter-category" onchange="renderListings()"
+          class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="">Alle Kategorien</option>
           <option value="Elektronik">Elektronik</option>
           <option value="Haus & Garten">Haus &amp; Garten</option>
           <option value="Mode & Kleidung">Mode &amp; Kleidung</option>
@@ -54,25 +49,22 @@
         </select>
       </div>
 
-      <div id="listings-status" class="text-center text-slate-500 py-8">Lade Inserate...</div>
+      <p id="market-status" class="text-center text-slate-500 text-sm py-8 hidden"></p>
       <div id="listings-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- Nachrichten Ansicht -->
+    <!-- Nachrichten-Ansicht -->
     <section id="tab-messages" class="hidden">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-xl font-bold">Meine Nachrichten</h2>
-        <button onclick="showTab('market')" class="text-sm text-emerald-700 hover:underline">← Zurück zum Markt</button>
+        <button onclick="showTab('market')" class="text-sm text-emerald-700 font-semibold hover:underline">
+          ← Zurück zum Markt
+        </button>
       </div>
       <div id="messages-list" class="space-y-3"></div>
     </section>
 
   </main>
-
-  <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
-    SH-Markt – Regionaler Kleinanzeigen-Marktplatz
-  </footer>
 
   <!-- Auth Modal -->
   <div id="auth-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
@@ -87,13 +79,15 @@
         <input id="auth-password" type="password" required minlength="6" placeholder="Passwort (mind. 6 Zeichen)"
           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         <p id="auth-error" class="text-red-600 text-xs hidden"></p>
-        <button type="submit" id="auth-submit" class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
+        <button type="submit" id="auth-submit"
+          class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
           Anmelden
         </button>
       </form>
       <div class="mt-4 text-center text-xs text-slate-600">
         <span id="auth-switch-text">Noch kein Konto?</span>
-        <button onclick="toggleAuthMode()" id="auth-switch-btn" class="text-emerald-700 font-semibold hover:underline ml-1">
+        <button onclick="toggleAuthMode()" id="auth-switch-btn"
+          class="text-emerald-700 font-semibold hover:underline ml-1">
           Registrieren
         </button>
       </div>
@@ -137,12 +131,16 @@
           <input id="new-location" type="text" required value="Büdelsdorf" placeholder="Ort"
             class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         </div>
-        <input id="new-image" type="url" placeholder="Bild-URL (optional)"
-          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Foto hochladen (optional)</label>
+          <input id="new-image-file" type="file" accept="image/*"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+        </div>
         <textarea id="new-description" rows="3" placeholder="Beschreibung des Artikels..."
           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
         <p id="listing-error" class="text-red-600 text-xs hidden"></p>
-        <button type="submit" class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
+        <button type="submit" id="listing-submit"
+          class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
           Inserat veröffentlichen
         </button>
       </form>
@@ -162,8 +160,10 @@
           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
         <input id="msg-offer" type="number" step="0.01" min="0" placeholder="Preisvorschlag in € (optional)"
           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        <button type="submit" class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
-          Absenden
+        <p id="msg-error" class="text-red-600 text-xs hidden"></p>
+        <button type="submit"
+          class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
+          Nachricht absenden
         </button>
       </form>
     </div>
@@ -171,14 +171,13 @@
 
   <script>
     const SUPABASE_URL = 'https://gklnrjppyjnjptqkgqzy.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdrbG5yanBweWpuanB0cWtncXp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjgyMjIsImV4cCI6MjExMzU0NDIyMn0.yXhUqtphrk2_e4tMrbl_FcXheXgauf3XcezykFwz5V4';
-
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const SUPABASE_KEY = 'sb_publishable_S_wNHMW_xre2bkkHq_mE0A_8srmDVRi';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let currentUser = null;
     let isRegisterMode = false;
     let allListings = [];
-    let selectedListing = null;
+    let activeMsgTarget = null;
 
     async function init() {
       const { data: { session } } = await db.auth.getSession();
@@ -196,12 +195,12 @@
 
     function updateAuthUI() {
       const btnAuth = document.getElementById('btn-auth');
-      const btnNew = document.getElementById('btn-new');
+      const btnNew = document.getElementById('btn-new-listing');
       const btnMsg = document.getElementById('btn-messages');
 
       if (currentUser) {
         btnAuth.textContent = 'Abmelden';
-        btnAuth.onclick = () => db.auth.signOut();
+        btnAuth.onclick = logout;
         btnNew.classList.remove('hidden');
         btnMsg.classList.remove('hidden');
       } else {
@@ -218,14 +217,15 @@
       if (tab === 'messages') loadMessages();
     }
 
-    // Auth Modal
     function openAuthModal() {
-      document.getElementById('auth-modal').classList.remove('hidden');
       document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('hidden');
     }
+
     function closeAuthModal() {
       document.getElementById('auth-modal').classList.add('hidden');
     }
+
     function toggleAuthMode() {
       isRegisterMode = !isRegisterMode;
       document.getElementById('auth-title').textContent = isRegisterMode ? 'Registrieren' : 'Anmelden';
@@ -233,29 +233,40 @@
       document.getElementById('auth-switch-text').textContent = isRegisterMode ? 'Schon ein Konto?' : 'Noch kein Konto?';
       document.getElementById('auth-switch-btn').textContent = isRegisterMode ? 'Anmelden' : 'Registrieren';
     }
+
     async function handleAuth(e) {
       e.preventDefault();
-      const email = document.getElementById('auth-email').value;
+      const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-password').value;
       const errEl = document.getElementById('auth-error');
       errEl.classList.add('hidden');
 
-      const result = isRegisterMode
-        ? await db.auth.signUp({ email, password })
-        : await db.auth.signInWithPassword({ email, password });
-
-      if (result.error) {
-        errEl.textContent = result.error.message;
-        errEl.classList.remove('hidden');
+      let res;
+      if (isRegisterMode) {
+        res = await db.auth.signUp({ email, password });
+        if (!res.error) {
+          alert('Konto erstellt! Falls nötig, bestätige kurz deine E-Mail-Adresse.');
+          closeAuthModal();
+          return;
+        }
       } else {
-        closeAuthModal();
-        if (isRegisterMode) alert('Konto erstellt! Falls nötig, bestätige kurz deine E-Mail-Adresse.');
+        res = await db.auth.signInWithPassword({ email, password });
+        if (!res.error) {
+          closeAuthModal();
+          return;
+        }
       }
+      errEl.textContent = res.error.message;
+      errEl.classList.remove('hidden');
     }
 
-    // Listings
+    async function logout() {
+      await db.auth.signOut();
+      showTab('market');
+    }
+
     async function loadListings() {
-      const status = document.getElementById('listings-status');
+      const status = document.getElementById('market-status');
       const { data, error } = await db
         .from('listings')
         .select('*')
@@ -263,30 +274,33 @@
 
       if (error) {
         status.textContent = 'Fehler beim Laden: ' + error.message;
+        status.classList.remove('hidden');
         return;
       }
+
       allListings = data || [];
       renderListings();
     }
 
     function renderListings() {
       const grid = document.getElementById('listings-grid');
-      const status = document.getElementById('listings-status');
-      const search = document.getElementById('search-input').value.toLowerCase();
-      const cat = document.getElementById('category-filter').value;
+      const status = document.getElementById('market-status');
+      const q = document.getElementById('search-input').value.toLowerCase().trim();
+      const cat = document.getElementById('filter-category').value;
 
       const filtered = allListings.filter(item => {
-        const matchCat = cat === 'Alle' || item.category === cat;
-        const matchSearch = item.title.toLowerCase().includes(search) ||
-          (item.description || '').toLowerCase().includes(search) ||
-          (item.location || '').toLowerCase().includes(search);
-        return matchCat && matchSearch;
+        const matchCat = !cat || item.category === cat;
+        const matchQ = !q ||
+          (item.title || '').toLowerCase().includes(q) ||
+          (item.location || '').toLowerCase().includes(q) ||
+          (item.category || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
       });
 
       if (filtered.length === 0) {
+        grid.innerHTML = '';
         status.textContent = 'Noch keine Inserate gefunden.';
         status.classList.remove('hidden');
-        grid.innerHTML = '';
         return;
       }
 
@@ -295,43 +309,78 @@
         const isOwner = currentUser && currentUser.id === item.user_id;
         const priceLabel = item.price_type === 'Zu verschenken'
           ? 'Zu verschenken'
-          : `${Number(item.price).toFixed(2).replace('.', ',')} € ${item.price_type}`;
-        const img = item.image_url
-          ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}" class="w-full h-44 object-cover bg-slate-200" />`
-          : `<div class="w-full h-44 bg-emerald-50 flex items-center justify-center text-4xl text-emerald-300">📦</div>`;
+          : `${Number(item.price).toFixed(2)} € ${item.price_type || ''}`;
 
         return `
-          <article class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            ${img}
-            <div class="p-4 flex-1 flex flex-col">
-              <div class="text-xs text-slate-500 mb-1">${escapeHtml(item.category)} • ${escapeHtml(item.location)}</div>
-              <h3 class="font-bold text-base mb-1">${escapeHtml(item.title)}</h3>
-              <p class="text-emerald-700 font-bold mb-2">${priceLabel}</p>
-              <p class="text-sm text-slate-600 line-clamp-2 flex-1 mb-3">${escapeHtml(item.description || '')}</p>
+          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+            ${item.image_url
+              ? `<img src="${item.image_url}" alt="${item.title}" class="w-full h-44 object-cover" />`
+              : `<div class="w-full h-44 bg-slate-100 flex items-center justify-center text-slate-400 text-sm">Kein Foto</div>`
+            }
+            <div class="p-4 flex flex-col flex-1">
+              <div class="flex justify-between items-start gap-2 mb-1">
+                <h3 class="font-bold text-base leading-snug">${item.title}</h3>
+                <span class="text-emerald-700 font-bold text-sm whitespace-nowrap">${priceLabel}</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-2">${item.category} · ${item.condition} · ${item.location}</p>
+              <p class="text-sm text-slate-600 mb-4 flex-1">${item.description || ''}</p>
               <div class="flex gap-2 mt-auto">
                 ${isOwner
-                  ? `<button onclick="deleteListing('${item.id}')" class="w-full text-xs bg-red-50 text-red-700 border border-red-200 py-1.5 rounded-lg hover:bg-red-100">Löschen</button>`
-                  : `<button onclick="openMsgModal('${item.id}')" class="w-full text-xs bg-emerald-700 text-white py-1.5 rounded-lg hover:bg-emerald-800">Nachricht schreiben</button>`
+                  ? `<button onclick="deleteListing('${item.id}')" class="w-full text-xs bg-red-50 text-red-600 font-semibold py-2 rounded-lg hover:bg-red-100">Löschen</button>`
+                  : `<button onclick="openMsgModal('${item.id}', '${item.user_id}', '${item.title.replace(/'/g, "\\'")}')" class="w-full text-xs bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">Nachricht schreiben</button>`
                 }
               </div>
             </div>
-          </article>
+          </div>
         `;
       }).join('');
     }
 
     function openNewListing() {
-      document.getElementById('listing-modal').classList.remove('hidden');
+      if (!currentUser) return openAuthModal();
       document.getElementById('listing-error').classList.add('hidden');
+      document.getElementById('listing-modal').classList.remove('hidden');
     }
+
     function closeNewListing() {
       document.getElementById('listing-modal').classList.add('hidden');
     }
+
     async function createListing(e) {
       e.preventDefault();
       if (!currentUser) return openAuthModal();
 
       const errEl = document.getElementById('listing-error');
+      const submitBtn = document.getElementById('listing-submit');
+      errEl.classList.add('hidden');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Wird gespeichert...';
+
+      let imageUrl = null;
+      const fileInput = document.getElementById('new-image-file');
+      const file = fileInput.files[0];
+
+      if (file) {
+        const ext = file.name.split('.').pop();
+        const fileName = `${currentUser.id}/${Date.now()}.${ext}`;
+        const { error: uploadError } = await db.storage
+          .from('listing-images')
+          .upload(fileName, file);
+
+        if (uploadError) {
+          errEl.textContent = 'Bild-Upload fehlgeschlagen: ' + uploadError.message;
+          errEl.classList.remove('hidden');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Inserat veröffentlichen';
+          return;
+        }
+
+        const { data: urlData } = db.storage
+          .from('listing-images')
+          .getPublicUrl(fileName);
+        imageUrl = urlData.publicUrl;
+      }
+
       const payload = {
         user_id: currentUser.id,
         title: document.getElementById('new-title').value,
@@ -340,16 +389,20 @@
         price_type: document.getElementById('new-price-type').value,
         condition: document.getElementById('new-condition').value,
         location: document.getElementById('new-location').value,
-        image_url: document.getElementById('new-image').value || null,
+        image_url: imageUrl,
         description: document.getElementById('new-description').value
       };
 
       const { error } = await db.from('listings').insert([payload]);
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Inserat veröffentlichen';
+
       if (error) {
         errEl.textContent = error.message;
         errEl.classList.remove('hidden');
         return;
       }
+
       e.target.reset();
       document.getElementById('new-location').value = 'Büdelsdorf';
       closeNewListing();
@@ -357,80 +410,89 @@
     }
 
     async function deleteListing(id) {
-      if (!confirm('Inserat wirklich löschen?')) return;
+      if (!confirm('Dieses Inserat wirklich löschen?')) return;
       const { error } = await db.from('listings').delete().eq('id', id);
-      if (error) alert('Fehler: ' + error.message);
-      else await loadListings();
+      if (error) return alert('Fehler beim Löschen: ' + error.message);
+      await loadListings();
     }
 
-    // Messages
-    function openMsgModal(listingId) {
+    function openMsgModal(listingId, receiverId, title) {
       if (!currentUser) return openAuthModal();
-      selectedListing = allListings.find(l => l.id === listingId);
-      if (!selectedListing) return;
-      document.getElementById('msg-listing-title').textContent = 'Zu: ' + selectedListing.title;
+      activeMsgTarget = { listingId, receiverId, title };
+      document.getElementById('msg-listing-title').textContent = 'Zu: ' + title;
+      document.getElementById('msg-error').classList.add('hidden');
       document.getElementById('msg-modal').classList.remove('hidden');
     }
+
     function closeMsgModal() {
       document.getElementById('msg-modal').classList.add('hidden');
+      activeMsgTarget = null;
     }
+
     async function sendMessage(e) {
       e.preventDefault();
-      if (!currentUser || !selectedListing) return;
-      const offer = document.getElementById('msg-offer').value;
+      if (!currentUser || !activeMsgTarget) return;
+
+      const offerVal = document.getElementById('msg-offer').value;
       const payload = {
-        listing_id: selectedListing.id,
+        listing_id: activeMsgTarget.listingId,
         sender_id: currentUser.id,
-        receiver_id: selectedListing.user_id,
+        receiver_id: activeMsgTarget.receiverId,
         content: document.getElementById('msg-content').value,
-        offer_price: offer ? Number(offer) : null
+        offer_price: offerVal ? Number(offerVal) : null
       };
+
       const { error } = await db.from('messages').insert([payload]);
       if (error) {
-        alert('Fehler: ' + error.message);
-      } else {
-        e.target.reset();
-        closeMsgModal();
-        alert('Nachricht wurde gesendet!');
+        const errEl = document.getElementById('msg-error');
+        errEl.textContent = error.message;
+        errEl.classList.remove('hidden');
+        return;
       }
+
+      e.target.reset();
+      closeMsgModal();
+      alert('Nachricht gesendet!');
     }
 
     async function loadMessages() {
       const container = document.getElementById('messages-list');
-      if (!currentUser) return;
-      container.innerHTML = '<p class="text-slate-500 text-sm">Lade Nachrichten...</p>';
+      if (!currentUser) {
+        container.innerHTML = '<p class="text-sm text-slate-500">Bitte melde dich an, um Nachrichten zu sehen.</p>';
+        return;
+      }
+
       const { data, error } = await db
         .from('messages')
-        .select('*, listings(title)')
+        .select('*')
+        .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
         .order('created_at', { ascending: false });
 
       if (error) {
-        container.innerHTML = `<p class="text-red-600 text-sm">${escapeHtml(error.message)}</p>`;
+        container.innerHTML = `<p class="text-sm text-red-600">Fehler: ${error.message}</p>`;
         return;
       }
+
       if (!data || data.length === 0) {
-        container.innerHTML = '<p class="text-slate-500 text-sm">Du hast noch keine Nachrichten.</p>';
+        container.innerHTML = '<p class="text-sm text-slate-500">Noch keine Nachrichten vorhanden.</p>';
         return;
       }
+
       container.innerHTML = data.map(m => {
         const isSender = m.sender_id === currentUser.id;
         return `
           <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
             <div class="flex justify-between text-xs text-slate-500 mb-1">
-              <span>${isSender ? 'Gesendet' : 'Erhalten'} • ${escapeHtml(m.listings?.title || 'Inserat')}</span>
+              <span class="font-semibold ${isSender ? 'text-emerald-700' : 'text-blue-700'}">
+                ${isSender ? 'Gesendet' : 'Erhalten'}
+              </span>
               <span>${new Date(m.created_at).toLocaleString('de-DE')}</span>
             </div>
-            <p class="text-sm text-slate-800">${escapeHtml(m.content)}</p>
-            ${m.offer_price ? `<p class="text-xs font-semibold text-emerald-700 mt-1">Preisvorschlag: ${Number(m.offer_price).toFixed(2).replace('.', ',')} €</p>` : ''}
+            <p class="text-sm text-slate-800">${m.content}</p>
+            ${m.offer_price ? `<p class="text-xs font-semibold text-emerald-700 mt-2">Preisvorschlag: ${Number(m.offer_price).toFixed(2)} €</p>` : ''}
           </div>
         `;
       }).join('');
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[s]));
     }
 
     init();
