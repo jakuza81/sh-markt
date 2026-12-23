@@ -38,10 +38,8 @@
     <!-- Marktplatz-Ansicht -->
     <section id="tab-market">
       <div class="flex flex-col sm:flex-row gap-3 mb-6">
-        <input id="search-input" type="text" oninput="renderListings()" placeholder="Suchen nach Titel, Ort, Kategorie..."
-          class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
-        <select id="filter-category" onchange="renderListings()"
-          class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+        <input id="search-input" type="text" oninput="renderListings()" placeholder="Suchen nach Titel, Ort, Kategorie..." class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+        <select id="filter-category" onchange="renderListings()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
           <option value="">Alle Kategorien</option>
           <option value="Elektronik">Elektronik</option>
           <option value="Haus & Garten">Haus &amp; Garten</option>
@@ -66,7 +64,6 @@
       </div>
       <div id="messages-list" class="space-y-3"></div>
     </section>
-
   </main>
 
   <!-- Auth Modal -->
@@ -77,20 +74,16 @@
         <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
       </div>
       <form onsubmit="handleAuth(event)" class="space-y-3">
-        <input id="auth-email" type="email" required placeholder="E-Mail-Adresse"
-          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        <input id="auth-password" type="password" required minlength="6" placeholder="Passwort (mind. 6 Zeichen)"
-          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input id="auth-email" type="email" required placeholder="E-Mail-Adresse" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input id="auth-password" type="password" required minlength="6" placeholder="Passwort (mind. 6 Zeichen)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         <p id="auth-error" class="text-red-600 text-xs hidden"></p>
-        <button type="submit" id="auth-submit"
-          class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
+        <button type="submit" id="auth-submit" class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
           Anmelden
         </button>
       </form>
       <div class="mt-4 text-center text-xs text-slate-600">
         <span id="auth-switch-text">Noch kein Konto?</span>
-        <button onclick="toggleAuthMode()" id="auth-switch-btn"
-          class="text-emerald-700 font-semibold hover:underline ml-1">
+        <button onclick="toggleAuthMode()" id="auth-switch-btn" class="text-emerald-700 font-semibold hover:underline ml-1">
           Registrieren
         </button>
       </div>
@@ -105,8 +98,7 @@
         <button onclick="closeNewListing()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
       </div>
       <form id="listing-form" onsubmit="saveListing(event)" class="space-y-3">
-        <input id="new-title" type="text" required placeholder="Titel (z. B. Damenfahrrad 28 Zoll)"
-          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input id="new-title" type="text" required placeholder="Titel (z. B. Damenfahrrad 28 Zoll)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         <select id="new-category" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
           <option value="Elektronik">Elektronik</option>
           <option value="Haus & Garten">Haus &amp; Garten</option>
@@ -116,8 +108,7 @@
           <option value="Sonstiges">Sonstiges</option>
         </select>
         <div class="grid grid-cols-2 gap-2">
-          <input id="new-price" type="number" step="0.01" min="0" required placeholder="Preis in €"
-            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <input id="new-price" type="number" step="0.01" min="0" required placeholder="Preis in €" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           <select id="new-price-type" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
             <option value="VB">VB</option>
             <option value="Festpreis">Festpreis</option>
@@ -131,19 +122,17 @@
             <option value="Gebraucht" selected>Gebraucht</option>
             <option value="Defekt">Defekt</option>
           </select>
-          <input id="new-location" type="text" required value="Büdelsdorf" placeholder="Ort"
-            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <input id="new-location" type="text" required value="Büdelsdorf" placeholder="Ort" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         </div>
         <div>
-          <label class="block text-xs text-slate-600 mb-1">Foto hochladen (optional – beim Bearbeiten nur wählen, wenn du es ersetzen willst)</label>
-          <input id="new-image-file" type="file" accept="image/*"
-            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+          <label class="block text-xs text-slate-600 mb-1">Fotos hochladen (du kannst mehrere auswählen)</label>
+          <input id="new-image-file" type="file" accept="image/*" multiple onchange="previewSelectedFiles()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+          <div id="existing-images-preview" class="flex flex-wrap gap-2 mt-2"></div>
+          <div id="new-images-preview" class="flex flex-wrap gap-2 mt-2"></div>
         </div>
-        <textarea id="new-description" rows="3" placeholder="Beschreibung des Artikels..."
-          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+        <textarea id="new-description" rows="3" placeholder="Beschreibung des Artikels..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
         <p id="listing-error" class="text-red-600 text-xs hidden"></p>
-        <button type="submit" id="listing-submit"
-          class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
+        <button type="submit" id="listing-submit" class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
           Inserat veröffentlichen
         </button>
       </form>
@@ -159,18 +148,18 @@
       </div>
       <p id="msg-listing-title" class="text-xs text-slate-500 mb-3"></p>
       <form onsubmit="sendMessage(event)" class="space-y-3">
-        <textarea id="msg-content" rows="3" required placeholder="Hallo, ist der Artikel noch da?"
-          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
-        <input id="msg-offer" type="number" step="0.01" min="0" placeholder="Preisvorschlag in € (optional)"
-          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <textarea id="msg-content" rows="3" required placeholder="Hallo, ist der Artikel noch da?" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+        <input id="msg-offer" type="number" step="0.01" min="0" placeholder="Preisvorschlag in € (optional)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         <p id="msg-error" class="text-red-600 text-xs hidden"></p>
-        <button type="submit"
-          class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
+        <button type="submit" class="w-full bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">
           Nachricht absenden
         </button>
       </form>
     </div>
   </div>
+
+  <!-- Eigenes SH-Markt Toast-Benachrichtigungsbanner -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] w-[90%] max-w-sm pointer-events-none"></div>
 
   <script>
     const SUPABASE_URL = 'https://gklnrjppyjnjptqkgqzy.supabase.co';
@@ -182,18 +171,92 @@
     let allListings = [];
     let activeMsgTarget = null;
     let editingListingId = null;
+    let editingImages = [];
+    const cardImageIndex = {};
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-red-600' : 'bg-emerald-700';
+      toast.className = `${bgClass} text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg text-center transition-opacity duration-300 mb-2`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function getListingImages(item) {
+      if (Array.isArray(item.images) && item.images.length > 0) {
+        return item.images;
+      }
+      if (item.image_url) {
+        return [item.image_url];
+      }
+      return [];
+    }
+
+    function changeCardImage(listingId, delta) {
+      const item = allListings.find(l => l.id === listingId);
+      if (!item) return;
+      const imgs = getListingImages(item);
+      if (imgs.length <= 1) return;
+      const current = cardImageIndex[listingId] || 0;
+      const next = (current + delta + imgs.length) % imgs.length;
+      cardImageIndex[listingId] = next;
+      const imgEl = document.getElementById(`card-img-${listingId}`);
+      const counterEl = document.getElementById(`card-img-counter-${listingId}`);
+      if (imgEl) imgEl.src = imgs[next];
+      if (counterEl) counterEl.textContent = `${next + 1} / ${imgs.length}`;
+    }
+
+    function renderExistingImagesPreview() {
+      const container = document.getElementById('existing-images-preview');
+      if (!editingImages.length) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = editingImages.map((url, idx) => `
+        <div class="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200">
+          <img src="${url}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeExistingImage(${idx})" class="absolute top-0.5 right-0.5 bg-red-600 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center shadow">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function removeExistingImage(idx) {
+      editingImages.splice(idx, 1);
+      renderExistingImagesPreview();
+    }
+
+    function previewSelectedFiles() {
+      const input = document.getElementById('new-image-file');
+      const container = document.getElementById('new-images-preview');
+      const files = Array.from(input.files || []);
+      if (!files.length) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = files.map(file => {
+        const url = URL.createObjectURL(file);
+        return `
+          <div class="w-16 h-16 rounded-lg overflow-hidden border border-emerald-400">
+            <img src="${url}" class="w-full h-full object-cover" />
+          </div>
+        `;
+      }).join('');
+    }
 
     async function init() {
       const { data: { session } } = await db.auth.getSession();
       currentUser = session?.user || null;
       updateAuthUI();
-
       db.auth.onAuthStateChange((_event, session) => {
         currentUser = session?.user || null;
         updateAuthUI();
         renderListings();
       });
-
       await loadListings();
     }
 
@@ -201,7 +264,6 @@
       const btnAuth = document.getElementById('btn-auth');
       const btnNew = document.getElementById('btn-new-listing');
       const btnMsg = document.getElementById('btn-messages');
-
       if (currentUser) {
         btnAuth.textContent = 'Abmelden';
         btnAuth.onclick = logout;
@@ -244,18 +306,18 @@
       const password = document.getElementById('auth-password').value;
       const errEl = document.getElementById('auth-error');
       errEl.classList.add('hidden');
-
       let res;
       if (isRegisterMode) {
         res = await db.auth.signUp({ email, password });
         if (!res.error) {
-          alert('Konto erstellt! Falls nötig, bestätige kurz deine E-Mail-Adresse.');
+          showToast('Konto erstellt! Falls nötig, bestätige kurz deine E-Mail-Adresse.');
           closeAuthModal();
           return;
         }
       } else {
         res = await db.auth.signInWithPassword({ email, password });
         if (!res.error) {
+          showToast('Erfolgreich angemeldet!');
           closeAuthModal();
           return;
         }
@@ -266,6 +328,7 @@
 
     async function logout() {
       await db.auth.signOut();
+      showToast('Erfolgreich abgemeldet.');
       showTab('market');
     }
 
@@ -275,13 +338,11 @@
         .from('listings')
         .select('*')
         .order('created_at', { ascending: false });
-
       if (error) {
         status.textContent = 'Fehler beim Laden: ' + error.message;
         status.classList.remove('hidden');
         return;
       }
-
       allListings = data || [];
       renderListings();
     }
@@ -294,10 +355,10 @@
 
       const filtered = allListings.filter(item => {
         const matchCat = !cat || item.category === cat;
-        const matchQ = !q ||
-          (item.title || '').toLowerCase().includes(q) ||
-          (item.location || '').toLowerCase().includes(q) ||
-          (item.category || '').toLowerCase().includes(q);
+        const matchQ = !q
+          || (item.title || '').toLowerCase().includes(q)
+          || (item.location || '').toLowerCase().includes(q)
+          || (item.category || '').toLowerCase().includes(q);
         return matchCat && matchQ;
       });
 
@@ -314,13 +375,27 @@
         const priceLabel = item.price_type === 'Zu verschenken'
           ? 'Zu verschenken'
           : `${Number(item.price).toFixed(2)} € ${item.price_type || ''}`;
+        const imgs = getListingImages(item);
+        const currentIdx = cardImageIndex[item.id] || 0;
+        const safeCurrentIdx = currentIdx < imgs.length ? currentIdx : 0;
+
+        let imageHtml = `<div class="w-full h-48 bg-slate-100 flex items-center justify-center text-slate-400 text-sm">Kein Foto</div>`;
+        if (imgs.length > 0) {
+          imageHtml = `
+            <div class="relative w-full h-48 bg-slate-100">
+              <img id="card-img-${item.id}" src="${imgs[safeCurrentIdx]}" alt="${item.title}" class="w-full h-48 object-cover" />
+              ${imgs.length > 1 ? `
+                <button type="button" onclick="changeCardImage('${item.id}', -1)" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-black/70">‹</button>
+                <button type="button" onclick="changeCardImage('${item.id}', 1)" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-black/70">›</button>
+                <span id="card-img-counter-${item.id}" class="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">${safeCurrentIdx + 1} / ${imgs.length}</span>
+              ` : ''}
+            </div>
+          `;
+        }
 
         return `
           <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
-            ${item.image_url
-              ? `<img src="${item.image_url}" alt="${item.title}" class="w-full h-44 object-cover" />`
-              : `<div class="w-full h-44 bg-slate-100 flex items-center justify-center text-slate-400 text-sm">Kein Foto</div>`
-            }
+            ${imageHtml}
             <div class="p-4 flex flex-col flex-1">
               <div class="flex justify-between items-start gap-2 mb-1">
                 <h3 class="font-bold text-base leading-snug">${item.title}</h3>
@@ -344,8 +419,11 @@
     function openNewListing() {
       if (!currentUser) return openAuthModal();
       editingListingId = null;
+      editingImages = [];
       document.getElementById('listing-form').reset();
       document.getElementById('new-location').value = 'Büdelsdorf';
+      document.getElementById('existing-images-preview').innerHTML = '';
+      document.getElementById('new-images-preview').innerHTML = '';
       document.getElementById('listing-modal-title').textContent = 'Neues Inserat erstellen';
       document.getElementById('listing-submit').textContent = 'Inserat veröffentlichen';
       document.getElementById('listing-error').classList.add('hidden');
@@ -356,8 +434,8 @@
       if (!currentUser) return openAuthModal();
       const item = allListings.find(l => l.id === id);
       if (!item) return;
-
       editingListingId = id;
+      editingImages = [...getListingImages(item)];
       document.getElementById('new-title').value = item.title || '';
       document.getElementById('new-category').value = item.category || 'Elektronik';
       document.getElementById('new-price').value = item.price ?? 0;
@@ -366,7 +444,8 @@
       document.getElementById('new-location').value = item.location || 'Büdelsdorf';
       document.getElementById('new-description').value = item.description || '';
       document.getElementById('new-image-file').value = '';
-
+      document.getElementById('new-images-preview').innerHTML = '';
+      renderExistingImagesPreview();
       document.getElementById('listing-modal-title').textContent = 'Inserat bearbeiten';
       document.getElementById('listing-submit').textContent = 'Änderungen speichern';
       document.getElementById('listing-error').classList.add('hidden');
@@ -376,29 +455,29 @@
     function closeNewListing() {
       document.getElementById('listing-modal').classList.add('hidden');
       editingListingId = null;
+      editingImages = [];
     }
 
     async function saveListing(e) {
       e.preventDefault();
       if (!currentUser) return openAuthModal();
-
       const errEl = document.getElementById('listing-error');
       const submitBtn = document.getElementById('listing-submit');
       errEl.classList.add('hidden');
       submitBtn.disabled = true;
       submitBtn.textContent = 'Wird gespeichert...';
 
-      let imageUrl = null;
       const fileInput = document.getElementById('new-image-file');
-      const file = fileInput.files[0];
+      const files = Array.from(fileInput.files || []);
+      const uploadedUrls = [];
 
-      if (file) {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
         const ext = file.name.split('.').pop();
-        const fileName = `${currentUser.id}/${Date.now()}.${ext}`;
+        const fileName = `${currentUser.id}/${Date.now()}_${i}.${ext}`;
         const { error: uploadError } = await db.storage
           .from('listing-images')
           .upload(fileName, file);
-
         if (uploadError) {
           errEl.textContent = 'Bild-Upload fehlgeschlagen: ' + uploadError.message;
           errEl.classList.remove('hidden');
@@ -406,12 +485,13 @@
           submitBtn.textContent = editingListingId ? 'Änderungen speichern' : 'Inserat veröffentlichen';
           return;
         }
-
         const { data: urlData } = db.storage
           .from('listing-images')
           .getPublicUrl(fileName);
-        imageUrl = urlData.publicUrl;
+        uploadedUrls.push(urlData.publicUrl);
       }
+
+      const finalImages = [...editingImages, ...uploadedUrls];
 
       const payload = {
         title: document.getElementById('new-title').value,
@@ -420,12 +500,13 @@
         price_type: document.getElementById('new-price-type').value,
         condition: document.getElementById('new-condition').value,
         location: document.getElementById('new-location').value,
-        description: document.getElementById('new-description').value
+        description: document.getElementById('new-description').value,
+        images: finalImages,
+        image_url: finalImages.length > 0 ? finalImages[0] : null
       };
 
       let error;
       if (editingListingId) {
-        if (imageUrl) payload.image_url = imageUrl;
         const res = await db
           .from('listings')
           .update(payload)
@@ -434,7 +515,6 @@
         error = res.error;
       } else {
         payload.user_id = currentUser.id;
-        payload.image_url = imageUrl;
         const res = await db.from('listings').insert([payload]);
         error = res.error;
       }
@@ -448,16 +528,19 @@
         return;
       }
 
+      const wasEdit = !!editingListingId;
       e.target.reset();
       document.getElementById('new-location').value = 'Büdelsdorf';
       closeNewListing();
+      showToast(wasEdit ? 'Inserat aktualisiert!' : 'Inserat veröffentlicht!');
       await loadListings();
     }
 
     async function deleteListing(id) {
       if (!confirm('Dieses Inserat wirklich löschen?')) return;
       const { error } = await db.from('listings').delete().eq('id', id);
-      if (error) return alert('Fehler beim Löschen: ' + error.message);
+      if (error) return showToast('Fehler beim Löschen: ' + error.message, 'error');
+      showToast('Inserat gelöscht.');
       await loadListings();
     }
 
@@ -480,7 +563,6 @@
     async function sendMessage(e) {
       e.preventDefault();
       if (!currentUser || !activeMsgTarget) return;
-
       const offerVal = document.getElementById('msg-offer').value;
       const payload = {
         listing_id: activeMsgTarget.listingId,
@@ -489,7 +571,6 @@
         content: document.getElementById('msg-content').value,
         offer_price: offerVal ? Number(offerVal) : null
       };
-
       const { error } = await db.from('messages').insert([payload]);
       if (error) {
         const errEl = document.getElementById('msg-error');
@@ -497,10 +578,9 @@
         errEl.classList.remove('hidden');
         return;
       }
-
       e.target.reset();
       closeMsgModal();
-      alert('Nachricht gesendet!');
+      showToast('Nachricht gesendet!');
       if (!document.getElementById('tab-messages').classList.contains('hidden')) {
         await loadMessages();
       }
@@ -512,29 +592,24 @@
         container.innerHTML = '<p class="text-sm text-slate-500">Bitte melde dich an, um Nachrichten zu sehen.</p>';
         return;
       }
-
       const { data, error } = await db
         .from('messages')
         .select('*')
         .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
         .order('created_at', { ascending: false });
-
       if (error) {
         container.innerHTML = `<p class="text-sm text-red-600">Fehler: ${error.message}</p>`;
         return;
       }
-
       if (!data || data.length === 0) {
         container.innerHTML = '<p class="text-sm text-slate-500">Noch keine Nachrichten vorhanden.</p>';
         return;
       }
-
       container.innerHTML = data.map(m => {
         const isSender = m.sender_id === currentUser.id;
         const listing = allListings.find(l => l.id === m.listing_id);
         const listingTitle = listing ? listing.title : 'Inserat';
         const safeTitle = listingTitle.replace(/'/g, "\\'");
-
         return `
           <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
             <div class="flex justify-between items-center text-xs text-slate-500 mb-1">
@@ -547,8 +622,7 @@
             ${m.offer_price ? `<p class="text-xs font-semibold text-emerald-700 mt-2">Preisvorschlag: ${Number(m.offer_price).toFixed(2)} €</p>` : ''}
             ${!isSender
               ? `<div class="mt-3 pt-2 border-t border-slate-100">
-                   <button onclick="openMsgModal('${m.listing_id}', '${m.sender_id}', '${safeTitle}', true)"
-                     class="text-xs bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-800">
+                   <button onclick="openMsgModal('${m.listing_id}', '${m.sender_id}', '${safeTitle}', true)" class="text-xs bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-800">
                      Antworten
                    </button>
                  </div>`
@@ -561,11 +635,11 @@
 
     init();
   </script>
+
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
     }
   </script>
-
 </body>
 </html>
