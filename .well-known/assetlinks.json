@@ -2,7 +2,7 @@
   "relation": ["delegate_permission/common.handle_all_urls"],
   "target": {
     "namespace": "android_app",
-    "package_name": "io.github.jakuza81.twa",
-    "sha256_cert_fingerprints": ["25:6D:D3:7F:27:B8:D6:06:63:1A:26:14:D2:E3:4D:FE:83:15:81:AB:C4:E4:56:B4:2B:64:07:7F:9F:5E:F7:0E"]
+    "package_name": "de.sh_markt.twa",
+    "sha256_cert_fingerprints": ["94:39:DE:83:6E:44:A1:DC:89:F7:CA:47:5F:9B:63:B6:F9:C6:0E:41:D3:0D:F6:82:18:1B:11:72:3B:5A:6F:E2"]
   }
 }]
