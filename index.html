@@ -87,6 +87,19 @@
     </section>
   </main>
 
+  <!-- Rechtlicher Footer (von jeder Ansicht aus erreichbar) -->
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-5xl mx-auto px-4 py-6 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p>&copy; 2026 SH-Markt &ndash; Regionaler Marktplatz</p>
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <button type="button" onclick="openLegalModal('impressum')" class="hover:text-emerald-700 hover:underline">Impressum</button>
+        <button type="button" onclick="openLegalModal('datenschutz')" class="hover:text-emerald-700 hover:underline">Datenschutz</button>
+        <button type="button" onclick="openLegalModal('agb')" class="hover:text-emerald-700 hover:underline">Nutzungsbedingungen / AGB</button>
+        <button type="button" onclick="openLegalModal('meldeweg')" class="hover:text-emerald-700 hover:underline">Inhalt melden (DSA)</button>
+      </div>
+    </div>
+  </footer>
+
   <!-- Detailansicht Modal -->
   <div id="detail-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeDetailModal()">
     <div class="bg-white rounded-xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
@@ -219,6 +232,20 @@
           Nachricht absenden
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- Rechtliches Modal (Impressum, Datenschutz, AGB, Meldeweg) -->
+  <div id="legal-modal" class="hidden fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4" onclick="if(event.target===this) closeLegalModal()">
+    <div class="bg-white rounded-xl max-w-2xl w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-slate-50">
+        <h2 id="legal-modal-title" class="text-lg font-bold text-slate-800"></h2>
+        <button type="button" onclick="closeLegalModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+      <div id="legal-modal-content" class="p-5 overflow-y-auto text-sm text-slate-700 space-y-4 leading-relaxed"></div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button type="button" onclick="closeLegalModal()" class="bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-emerald-800">Schließen</button>
+      </div>
     </div>
   </div>
 
@@ -366,7 +393,6 @@
       searchOriginCoords = origin;
       listingDistances = {};
 
-      // Eindeutige Orte aus den Inseraten auflösen
       const uniqueLocations = [...new Set(allListings.map(i => (i.location || '').trim()).filter(Boolean))];
       for (const loc of uniqueLocations) {
         const coords = await geocodeLocation(loc);
@@ -498,7 +524,6 @@
       activeDetailListing = item;
       activeDetailImgIdx = cardImageIndex[listingId] || 0;
 
-      // Aufruf hochzählen
       const { error: viewErr } = await db.rpc('increment_listing_views', { listing_id: listingId });
       if (!viewErr) {
         item.views = (item.views || 0) + 1;
@@ -1047,6 +1072,130 @@
           </div>
         `;
       }).join('');
+    }
+
+    const LEGAL_TEXTS = {
+      impressum: {
+        title: 'Impressum (§ 5 DDG)',
+        html: `
+          <h3 class="font-bold text-slate-900">Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)</h3>
+          <p>
+            <strong>Stefan Kaißer</strong><br>
+            SH-Markt<br>
+            Hollerstr. 121<br>
+            24782 Büdelsdorf<br>
+            Deutschland
+          </p>
+          <h3 class="font-bold text-slate-900">Kontakt</h3>
+          <p>
+            E-Mail: <a href="mailto:jakuza81@web.de" class="text-emerald-700 underline">jakuza81@web.de</a><br>
+            Telefon: <a href="tel:+4915253967022" class="text-emerald-700 underline">+49 152 53967022</a>
+          </p>
+          <h3 class="font-bold text-slate-900">Umsatzsteuer-Hinweis</h3>
+          <p>
+            Als Kleinunternehmer im Sinne von § 19 Abs. 1 UStG wird keine Umsatzsteuer berechnet.
+          </p>
+          <h3 class="font-bold text-slate-900">Zentrale Kontaktstelle gemäß Art. 11 & 12 DSA</h3>
+          <p>
+            Für Behörden und Nutzerinnen/Nutzer zur Meldung rechtswidriger Inhalte:<br>
+            E-Mail: <a href="mailto:jakuza81@web.de" class="text-emerald-700 underline">jakuza81@web.de</a> (Kommunikationssprachen: Deutsch)
+          </p>
+          <h3 class="font-bold text-slate-900">Verbraucherstreitbeilegung</h3>
+          <p>
+            Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
+          </p>
+        `
+      },
+      datenschutz: {
+        title: 'Datenschutzerklärung (DSGVO)',
+        html: `
+          <p><strong>Stand:</strong> Dezember 2026</p>
+          <h3 class="font-bold text-slate-900">1. Verantwortlicher</h3>
+          <p>
+            Stefan Kaißer, Hollerstr. 121, 24782 Büdelsdorf, Deutschland<br>
+            E-Mail: <a href="mailto:jakuza81@web.de" class="text-emerald-700 underline">jakuza81@web.de</a><br>
+            Telefon: +49 152 53967022
+          </p>
+          <h3 class="font-bold text-slate-900">2. Hosting über GitHub Pages</h3>
+          <p>
+            Diese Webseite und App werden über GitHub Pages (GitHub Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, USA) bereitgestellt. Beim Aufruf werden technisch notwendige Verbindungsdaten (u. a. IP-Adresse, Zeitpunkt, Browsertyp) in Server-Logs verarbeitet, um die Auslieferung und Sicherheit zu gewährleisten (Art. 6 Abs. 1 lit. f DSGVO).
+          </p>
+          <h3 class="font-bold text-slate-900">3. Nutzerkonten, Inserate & Nachrichten (Supabase)</h3>
+          <p>
+            Für die Registrierung, Anmeldung, das Speichern von Inseraten, Fotos, Favoriten und Nachrichten nutzen wir den Dienst <strong>Supabase</strong> (Supabase, Inc.). Dabei werden Ihre E-Mail-Adresse, verschlüsselte Passwortdaten, von Ihnen eingestellte Inhalte sowie Nachrichten gespeichert (Art. 6 Abs. 1 lit. b DSGVO – Vertragserfüllung).
+          </p>
+          <h3 class="font-bold text-slate-900">4. Umkreissuche (OpenStreetMap Nominatim & lokaler Speicher)</h3>
+          <p>
+            Wenn Sie die Umkreissuche nutzen und eine Postleitzahl oder einen Ort eingeben, wird diese Eingabe zur Ermittlung der geografischen Koordinaten an den Dienst <strong>Nominatim (OpenStreetMap Foundation)</strong> übermittelt (Art. 6 Abs. 1 lit. f DSGVO). Zur schnelleren Wiederverwendung speichert Ihr Browser diese Koordinaten lokal im <code>localStorage</code> (Schlüssel: <code>sh_markt_geo_cache</code>). Sie können diesen Speicher jederzeit in Ihren Browsereinstellungen löschen.
+          </p>
+          <h3 class="font-bold text-slate-900">5. Externe Ressourcen (Tailwind CSS CDN)</h3>
+          <p>
+            Zur Gestaltung der Oberfläche wird das Framework Tailwind CSS über ein externes Content Delivery Network (<code>cdn.tailwindcss.com</code>) geladen. Dabei wird Ihre IP-Adresse an den jeweiligen CDN-Anbieter übermittelt.
+          </p>
+          <h3 class="font-bold text-slate-900">6. Künftige Zahlungsabwicklung, Abonnements & Werbung</h3>
+          <p>
+            Sofern auf SH-Markt künftig kostenpflichtige Zusatzfunktionen, Hervorhebungen, Abonnements oder Werbeanzeigen angeboten werden, erfolgt die Verarbeitung von Zahlungs- und Rechnungsdaten ausschließlich zur Vertragsabwicklung (Art. 6 Abs. 1 lit. b DSGVO) über zertifizierte Zahlungsdienstleister sowie ggf. auf Basis Ihrer vorherigen Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) bei Analyse- oder Werbe-Cookies.
+          </p>
+          <h3 class="font-bold text-slate-900">7. Ihre Rechte</h3>
+          <p>
+            Sie haben jederzeit das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit sowie Widerspruch hinsichtlich Ihrer gespeicherten personenbezogenen Daten. Zudem steht Ihnen ein Beschwerderecht bei einer Datenschutz-Aufsichtsbehörde zu (in Schleswig-Holstein: Unabhängiges Landeszentrum für Datenschutz Schleswig-Holstein – ULD).
+          </p>
+        `
+      },
+      agb: {
+        title: 'Nutzungsbedingungen / AGB',
+        html: `
+          <h3 class="font-bold text-slate-900">1. Geltungsbereich & Plattformrolle</h3>
+          <p>
+            SH-Markt ist eine regionale Online-Plattform, auf der Nutzerinnen und Nutzer eigene Inserate veröffentlichen und miteinander in Kontakt treten können. Verträge über den Kauf, Verkauf oder das Verschenken von Artikeln kommen <strong>ausschließlich direkt zwischen den beteiligten Nutzern</strong> zustande. SH-Markt ist nicht Vertragspartner.
+          </p>
+          <h3 class="font-bold text-slate-900">2. Registrierung & Nutzerkonto</h3>
+          <p>
+            Die Nutzung ist volljährigen Personen vorbehalten. Zugangsdaten sind vertraulich zu behandeln. Ein Nutzerkonto kann jederzeit per E-Mail an den Betreiber gelöscht werden.
+          </p>
+          <h3 class="font-bold text-slate-900">3. Verbotene Inhalte & Artikel</h3>
+          <p>
+            Es dürfen keine rechtswidrigen, betrügerischen, beleidigenden oder jugendgefährdenden Inhalte sowie keine verbotenen Artikel (z. B. Waffen, Drogen, Hehlerware, Fälschungen) eingestellt werden. Es dürfen nur Fotos verwendet werden, an denen die notwendigen Urheberrechte bestehen.
+          </p>
+          <h3 class="font-bold text-slate-900">4. Sperrung & Löschung von Inhalten</h3>
+          <p>
+            Bei Verstößen gegen diese Nutzungsbedingungen oder geltendes Recht ist SH-Markt berechtigt, Inserate ohne Vorankündigung zu entfernen und Nutzerkonten vorübergehend oder dauerhaft zu sperren.
+          </p>
+          <h3 class="font-bold text-slate-900">5. Kostenpflichtige Leistungen, Abonnements & Werbung (Vorbehalt)</h3>
+          <p>
+            Die Grundnutzung von SH-Markt ist aktuell kostenlos. Der Betreiber behält sich vor, künftig optionale kostenpflichtige Zusatzleistungen (z. B. Anzeigen-Hervorhebungen, gewerbliche Pakete, Abonnements) sowie Werbeeinblendungen anzubieten. Preise, Laufzeiten und Kündigungsbedingungen werden vor einer kostenpflichtigen Buchung klar und transparent ausgewiesen (inkl. gesetzlicher Widerrufsbelehrung für Verbraucher).
+          </p>
+          <h3 class="font-bold text-slate-900">6. Haftungsbeschränkung</h3>
+          <p>
+            SH-Markt haftet nicht für die Richtigkeit, Qualität, Sicherheit oder Rechtmäßigkeit der von Nutzern eingestellten Inserate. Für Schäden haftet SH-Markt nur bei Vorsatz und grober Fahrlässigkeit sowie bei Verletzung wesentlicher Vertragspflichten.
+          </p>
+        `
+      },
+      meldeweg: {
+        title: 'Rechtswidrige Inhalte melden (DSA)',
+        html: `
+          <p>
+            Wenn Ihnen ein Inserat oder eine Nachricht auf SH-Markt auffällt, die gegen geltendes Recht oder unsere Nutzungsbedingungen verstößt (z. B. Betrugsverdacht, verbotene Artikel, Urheberrechtsverletzung), melden Sie uns dies bitte unverzüglich:
+          </p>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
+            <p class="font-semibold text-emerald-900 mb-1">Meldestelle:</p>
+            <p>E-Mail: <a href="mailto:jakuza81@web.de?subject=Meldung%20eines%20Inserats%20auf%20SH-Markt" class="text-emerald-700 font-semibold underline">jakuza81@web.de</a></p>
+            <p class="text-xs text-slate-600 mt-2">Bitte geben Sie dabei möglichst den Titel des Inserats, den Ort und eine kurze Begründung an. Wir prüfen gemeldete Inhalte schnellstmöglich und entfernen rechtswidrige Einträge unverzüglich.</p>
+          </div>
+        `
+      }
+    };
+
+    function openLegalModal(type) {
+      const entry = LEGAL_TEXTS[type];
+      if (!entry) return;
+      document.getElementById('legal-modal-title').textContent = entry.title;
+      document.getElementById('legal-modal-content').innerHTML = entry.html;
+      document.getElementById('legal-modal').classList.remove('hidden');
+    }
+
+    function closeLegalModal() {
+      document.getElementById('legal-modal').classList.add('hidden');
     }
 
     init();
