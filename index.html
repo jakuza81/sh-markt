@@ -39,15 +39,20 @@
     <section id="tab-market">
       <div class="flex flex-col sm:flex-row gap-3 mb-6">
         <input id="search-input" type="text" oninput="renderListings()" placeholder="Suchen nach Titel, Ort, Kategorie..." class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
-        <select id="filter-category" onchange="renderListings()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
-          <option value="">Alle Kategorien</option>
-          <option value="Elektronik">Elektronik</option>
-          <option value="Haus & Garten">Haus &amp; Garten</option>
-          <option value="Mode & Kleidung">Mode &amp; Kleidung</option>
-          <option value="Auto & Fahrrad">Auto &amp; Fahrrad</option>
-          <option value="Freizeit & Hobby">Freizeit &amp; Hobby</option>
-          <option value="Sonstiges">Sonstiges</option>
-        </select>
+        <div class="flex gap-2">
+          <select id="filter-category" onchange="renderListings()" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="">Alle Kategorien</option>
+            <option value="Elektronik">Elektronik</option>
+            <option value="Haus & Garten">Haus &amp; Garten</option>
+            <option value="Mode & Kleidung">Mode &amp; Kleidung</option>
+            <option value="Auto & Fahrrad">Auto &amp; Fahrrad</option>
+            <option value="Freizeit & Hobby">Freizeit &amp; Hobby</option>
+            <option value="Sonstiges">Sonstiges</option>
+          </select>
+          <button id="btn-filter-favorites" type="button" onclick="toggleFavoritesFilter()" class="border border-slate-300 bg-white text-slate-700 font-semibold px-3 py-2 rounded-lg text-sm whitespace-nowrap hover:bg-slate-100">
+            ♥ Favoriten
+          </button>
+        </div>
       </div>
 
       <p id="market-status" class="text-center text-slate-500 text-sm py-8 hidden"></p>
@@ -65,6 +70,48 @@
       <div id="messages-list" class="space-y-3"></div>
     </section>
   </main>
+
+  <!-- Detailansicht Modal -->
+  <div id="detail-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeDetailModal()">
+    <div class="bg-white rounded-xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="relative bg-slate-100 h-64 sm:h-72 flex items-center justify-center">
+        <img id="detail-img" src="" alt="" class="w-full h-full object-cover hidden" />
+        <div id="detail-no-img" class="text-slate-400 text-sm hidden">Kein Foto vorhanden</div>
+        <button type="button" id="detail-prev" onclick="changeDetailImage(-1)" class="hidden absolute left-2 top-1/2 -translate-y-1/2 bg-black/55 text-white w-9 h-9 rounded-full flex items-center justify-center text-lg hover:bg-black/75">‹</button>
+        <button type="button" id="detail-next" onclick="changeDetailImage(1)" class="hidden absolute right-2 top-1/2 -translate-y-1/2 bg-black/55 text-white w-9 h-9 rounded-full flex items-center justify-center text-lg hover:bg-black/75">›</button>
+        <span id="detail-counter" class="hidden absolute bottom-2 right-2 bg-black/65 text-white text-xs px-2.5 py-0.5 rounded-full"></span>
+        <button type="button" onclick="closeDetailModal()" class="absolute top-2 right-2 bg-black/55 text-white w-8 h-8 rounded-full flex items-center justify-center text-lg hover:bg-black/75">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto flex-1">
+        <div class="flex justify-between items-start gap-3 mb-2">
+          <h2 id="detail-title" class="text-xl font-bold leading-snug"></h2>
+          <span id="detail-price" class="text-emerald-700 font-bold text-lg whitespace-nowrap"></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mb-4">
+          <span id="detail-meta"></span>
+          <span id="detail-views" class="inline-flex items-center gap-1 font-medium text-slate-600"></span>
+        </div>
+        <p id="detail-description" class="text-sm text-slate-700 whitespace-pre-line leading-relaxed mb-5"></p>
+        <div id="detail-actions" class="flex gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Eigenes Lösch-Bestätigungsfenster -->
+  <div id="confirm-modal" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-xs w-full p-5 shadow-xl text-center">
+      <h3 class="text-base font-bold mb-2">Inserat löschen?</h3>
+      <p class="text-sm text-slate-600 mb-5">Dieses Inserat wird dauerhaft entfernt.</p>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="flex-1 bg-slate-100 text-slate-700 font-semibold py-2 rounded-lg text-sm hover:bg-slate-200">
+          Abbrechen
+        </button>
+        <button type="button" id="confirm-delete-btn" onclick="confirmDeleteListing()" class="flex-1 bg-red-600 text-white font-semibold py-2 rounded-lg text-sm hover:bg-red-700">
+          Löschen
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Auth Modal -->
   <div id="auth-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
@@ -169,9 +216,14 @@
     let currentUser = null;
     let isRegisterMode = false;
     let allListings = [];
+    let favoriteIds = new Set();
+    let showOnlyFavorites = false;
     let activeMsgTarget = null;
     let editingListingId = null;
     let editingImages = [];
+    let pendingDeleteId = null;
+    let activeDetailListing = null;
+    let activeDetailImgIdx = 0;
     const cardImageIndex = {};
 
     function showToast(message, type = 'success') {
@@ -188,16 +240,19 @@
     }
 
     function getListingImages(item) {
-      if (Array.isArray(item.images) && item.images.length > 0) {
-        return item.images;
-      }
-      if (item.image_url) {
-        return [item.image_url];
-      }
+      if (Array.isArray(item.images) && item.images.length > 0) return item.images;
+      if (item.image_url) return [item.image_url];
       return [];
     }
 
-    function changeCardImage(listingId, delta) {
+    function formatPrice(item) {
+      return item.price_type === 'Zu verschenken'
+        ? 'Zu verschenken'
+        : `${Number(item.price).toFixed(2)} € ${item.price_type || ''}`;
+    }
+
+    function changeCardImage(listingId, delta, e) {
+      if (e) e.stopPropagation();
       const item = allListings.find(l => l.id === listingId);
       if (!item) return;
       const imgs = getListingImages(item);
@@ -209,6 +264,150 @@
       const counterEl = document.getElementById(`card-img-counter-${listingId}`);
       if (imgEl) imgEl.src = imgs[next];
       if (counterEl) counterEl.textContent = `${next + 1} / ${imgs.length}`;
+    }
+
+    async function loadFavorites() {
+      if (!currentUser) {
+        favoriteIds = new Set();
+        return;
+      }
+      const { data, error } = await db
+        .from('favorites')
+        .select('listing_id')
+        .eq('user_id', currentUser.id);
+      if (!error && data) {
+        favoriteIds = new Set(data.map(f => f.listing_id));
+      }
+    }
+
+    async function toggleFavorite(listingId, e) {
+      if (e) e.stopPropagation();
+      if (!currentUser) {
+        showToast('Bitte melde dich an, um Favoriten zu speichern.', 'error');
+        openAuthModal();
+        return;
+      }
+      if (favoriteIds.has(listingId)) {
+        const { error } = await db
+          .from('favorites')
+          .delete()
+          .eq('user_id', currentUser.id)
+          .eq('listing_id', listingId);
+        if (error) return showToast('Fehler: ' + error.message, 'error');
+        favoriteIds.delete(listingId);
+        showToast('Aus Favoriten entfernt.');
+      } else {
+        const { error } = await db
+          .from('favorites')
+          .insert([{ user_id: currentUser.id, listing_id: listingId }]);
+        if (error) return showToast('Fehler: ' + error.message, 'error');
+        favoriteIds.add(listingId);
+        showToast('Zu Favoriten hinzugefügt ♥');
+      }
+      renderListings();
+      if (activeDetailListing && activeDetailListing.id === listingId) {
+        renderDetailActions(activeDetailListing);
+      }
+    }
+
+    function toggleFavoritesFilter() {
+      if (!currentUser) {
+        showToast('Bitte melde dich an, um deine Favoriten zu sehen.', 'error');
+        openAuthModal();
+        return;
+      }
+      showOnlyFavorites = !showOnlyFavorites;
+      const btn = document.getElementById('btn-filter-favorites');
+      if (showOnlyFavorites) {
+        btn.classList.add('bg-emerald-700', 'text-white', 'border-emerald-700');
+        btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+      } else {
+        btn.classList.remove('bg-emerald-700', 'text-white', 'border-emerald-700');
+        btn.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+      }
+      renderListings();
+    }
+
+    async function openDetailModal(listingId) {
+      const item = allListings.find(l => l.id === listingId);
+      if (!item) return;
+      activeDetailListing = item;
+      activeDetailImgIdx = cardImageIndex[listingId] || 0;
+
+      // Aufruf hochzählen
+      const { error: viewErr } = await db.rpc('increment_listing_views', { listing_id: listingId });
+      if (!viewErr) {
+        item.views = (item.views || 0) + 1;
+        renderListings();
+      }
+
+      updateDetailView();
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function updateDetailView() {
+      const item = activeDetailListing;
+      if (!item) return;
+      const imgs = getListingImages(item);
+      const imgEl = document.getElementById('detail-img');
+      const noImgEl = document.getElementById('detail-no-img');
+      const prevBtn = document.getElementById('detail-prev');
+      const nextBtn = document.getElementById('detail-next');
+      const counterEl = document.getElementById('detail-counter');
+
+      if (imgs.length > 0) {
+        if (activeDetailImgIdx >= imgs.length) activeDetailImgIdx = 0;
+        imgEl.src = imgs[activeDetailImgIdx];
+        imgEl.classList.remove('hidden');
+        noImgEl.classList.add('hidden');
+        const multi = imgs.length > 1;
+        prevBtn.classList.toggle('hidden', !multi);
+        nextBtn.classList.toggle('hidden', !multi);
+        counterEl.classList.toggle('hidden', !multi);
+        counterEl.textContent = `${activeDetailImgIdx + 1} / ${imgs.length}`;
+      } else {
+        imgEl.classList.add('hidden');
+        noImgEl.classList.remove('hidden');
+        prevBtn.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+        counterEl.classList.add('hidden');
+      }
+
+      document.getElementById('detail-title').textContent = item.title || '';
+      document.getElementById('detail-price').textContent = formatPrice(item);
+      document.getElementById('detail-meta').textContent = `${item.category} · ${item.condition} · ${item.location}`;
+      document.getElementById('detail-views').textContent = `👁 ${item.views || 0} Aufrufe`;
+      document.getElementById('detail-description').textContent = item.description || 'Keine Beschreibung hinterlegt.';
+      renderDetailActions(item);
+    }
+
+    function renderDetailActions(item) {
+      const isOwner = currentUser && currentUser.id === item.user_id;
+      const isFav = favoriteIds.has(item.id);
+      const safeTitle = (item.title || '').replace(/'/g, "\\'");
+      const container = document.getElementById('detail-actions');
+      container.innerHTML = isOwner
+        ? `<button onclick="closeDetailModal(); openEditListing('${item.id}')" class="flex-1 text-sm bg-slate-100 text-slate-700 font-semibold py-2.5 rounded-lg hover:bg-slate-200">Bearbeiten</button>
+           <button onclick="closeDetailModal(); requestDeleteListing('${item.id}')" class="flex-1 text-sm bg-red-50 text-red-600 font-semibold py-2.5 rounded-lg hover:bg-red-100">Löschen</button>`
+        : `<button onclick="toggleFavorite('${item.id}')" class="px-4 text-sm border rounded-lg font-semibold ${isFav ? 'bg-red-50 border-red-200 text-red-600' : 'bg-white border-slate-300 text-slate-700'}">
+             ${isFav ? '♥ Gemerkt' : '♡ Merken'}
+           </button>
+           <button onclick="closeDetailModal(); openMsgModal('${item.id}', '${item.user_id}', '${safeTitle}', false)" class="flex-1 text-sm bg-emerald-700 text-white font-semibold py-2.5 rounded-lg hover:bg-emerald-800">
+             Nachricht schreiben
+           </button>`;
+    }
+
+    function changeDetailImage(delta) {
+      if (!activeDetailListing) return;
+      const imgs = getListingImages(activeDetailListing);
+      if (imgs.length <= 1) return;
+      activeDetailImgIdx = (activeDetailImgIdx + delta + imgs.length) % imgs.length;
+      updateDetailView();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      activeDetailListing = null;
     }
 
     function renderExistingImagesPreview() {
@@ -252,9 +451,12 @@
       const { data: { session } } = await db.auth.getSession();
       currentUser = session?.user || null;
       updateAuthUI();
-      db.auth.onAuthStateChange((_event, session) => {
+      await loadFavorites();
+      db.auth.onAuthStateChange(async (_event, session) => {
         currentUser = session?.user || null;
+        if (!currentUser) showOnlyFavorites = false;
         updateAuthUI();
+        await loadFavorites();
         renderListings();
       });
       await loadListings();
@@ -355,16 +557,19 @@
 
       const filtered = allListings.filter(item => {
         const matchCat = !cat || item.category === cat;
+        const matchFav = !showOnlyFavorites || favoriteIds.has(item.id);
         const matchQ = !q
           || (item.title || '').toLowerCase().includes(q)
           || (item.location || '').toLowerCase().includes(q)
           || (item.category || '').toLowerCase().includes(q);
-        return matchCat && matchQ;
+        return matchCat && matchFav && matchQ;
       });
 
       if (filtered.length === 0) {
         grid.innerHTML = '';
-        status.textContent = 'Noch keine Inserate gefunden.';
+        status.textContent = showOnlyFavorites
+          ? 'Du hast noch keine Favoriten gespeichert.'
+          : 'Noch keine Inserate gefunden.';
         status.classList.remove('hidden');
         return;
       }
@@ -372,21 +577,33 @@
       status.classList.add('hidden');
       grid.innerHTML = filtered.map(item => {
         const isOwner = currentUser && currentUser.id === item.user_id;
-        const priceLabel = item.price_type === 'Zu verschenken'
-          ? 'Zu verschenken'
-          : `${Number(item.price).toFixed(2)} € ${item.price_type || ''}`;
+        const isFav = favoriteIds.has(item.id);
+        const priceLabel = formatPrice(item);
         const imgs = getListingImages(item);
         const currentIdx = cardImageIndex[item.id] || 0;
         const safeCurrentIdx = currentIdx < imgs.length ? currentIdx : 0;
 
-        let imageHtml = `<div class="w-full h-48 bg-slate-100 flex items-center justify-center text-slate-400 text-sm">Kein Foto</div>`;
+        const favBtnHtml = `
+          <button type="button" onclick="toggleFavorite('${item.id}', event)" title="Merken"
+            class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center shadow text-base transition ${isFav ? 'bg-red-500 text-white' : 'bg-white/90 text-slate-600 hover:text-red-500'}">
+            ${isFav ? '♥' : '♡'}
+          </button>
+        `;
+
+        let imageHtml = `
+          <div class="relative w-full h-48 bg-slate-100 flex items-center justify-center text-slate-400 text-sm cursor-pointer" onclick="openDetailModal('${item.id}')">
+            Kein Foto
+            ${favBtnHtml}
+          </div>`;
+
         if (imgs.length > 0) {
           imageHtml = `
-            <div class="relative w-full h-48 bg-slate-100">
+            <div class="relative w-full h-48 bg-slate-100 cursor-pointer" onclick="openDetailModal('${item.id}')">
               <img id="card-img-${item.id}" src="${imgs[safeCurrentIdx]}" alt="${item.title}" class="w-full h-48 object-cover" />
+              ${favBtnHtml}
               ${imgs.length > 1 ? `
-                <button type="button" onclick="changeCardImage('${item.id}', -1)" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-black/70">‹</button>
-                <button type="button" onclick="changeCardImage('${item.id}', 1)" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-black/70">›</button>
+                <button type="button" onclick="changeCardImage('${item.id}', -1, event)" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-black/70">‹</button>
+                <button type="button" onclick="changeCardImage('${item.id}', 1, event)" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-black/70">›</button>
                 <span id="card-img-counter-${item.id}" class="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">${safeCurrentIdx + 1} / ${imgs.length}</span>
               ` : ''}
             </div>
@@ -397,16 +614,19 @@
           <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
             ${imageHtml}
             <div class="p-4 flex flex-col flex-1">
-              <div class="flex justify-between items-start gap-2 mb-1">
-                <h3 class="font-bold text-base leading-snug">${item.title}</h3>
+              <div class="flex justify-between items-start gap-2 mb-1 cursor-pointer" onclick="openDetailModal('${item.id}')">
+                <h3 class="font-bold text-base leading-snug hover:text-emerald-700">${item.title}</h3>
                 <span class="text-emerald-700 font-bold text-sm whitespace-nowrap">${priceLabel}</span>
               </div>
-              <p class="text-xs text-slate-500 mb-2">${item.category} · ${item.condition} · ${item.location}</p>
-              <p class="text-sm text-slate-600 mb-4 flex-1">${item.description || ''}</p>
+              <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+                <span>${item.category} · ${item.condition} · ${item.location}</span>
+                <span class="whitespace-nowrap ml-2" title="Aufrufe">👁 ${item.views || 0}</span>
+              </div>
+              <p class="text-sm text-slate-600 mb-4 flex-1 line-clamp-2 cursor-pointer" onclick="openDetailModal('${item.id}')">${item.description || ''}</p>
               <div class="flex gap-2 mt-auto">
                 ${isOwner
                   ? `<button onclick="openEditListing('${item.id}')" class="flex-1 text-xs bg-slate-100 text-slate-700 font-semibold py-2 rounded-lg hover:bg-slate-200">Bearbeiten</button>
-                     <button onclick="deleteListing('${item.id}')" class="flex-1 text-xs bg-red-50 text-red-600 font-semibold py-2 rounded-lg hover:bg-red-100">Löschen</button>`
+                     <button onclick="requestDeleteListing('${item.id}')" class="flex-1 text-xs bg-red-50 text-red-600 font-semibold py-2 rounded-lg hover:bg-red-100">Löschen</button>`
                   : `<button onclick="openMsgModal('${item.id}', '${item.user_id}', '${(item.title || '').replace(/'/g, "\\'")}', false)" class="w-full text-xs bg-emerald-700 text-white font-semibold py-2 rounded-lg hover:bg-emerald-800">Nachricht schreiben</button>`
                 }
               </div>
@@ -536,8 +756,20 @@
       await loadListings();
     }
 
-    async function deleteListing(id) {
-      if (!confirm('Dieses Inserat wirklich löschen?')) return;
+    function requestDeleteListing(id) {
+      pendingDeleteId = id;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      pendingDeleteId = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    async function confirmDeleteListing() {
+      if (!pendingDeleteId) return;
+      const id = pendingDeleteId;
+      closeConfirmModal();
       const { error } = await db.from('listings').delete().eq('id', id);
       if (error) return showToast('Fehler beim Löschen: ' + error.message, 'error');
       showToast('Inserat gelöscht.');
