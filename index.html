@@ -28,8 +28,9 @@
         <button id="btn-new-listing" onclick="openNewListing()" class="hidden bg-white text-emerald-800 font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-50">
           + Inserieren
         </button>
-        <button id="btn-messages" onclick="showTab('messages')" class="hidden bg-emerald-600 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-500">
+        <button id="btn-messages" onclick="showTab('messages')" class="hidden relative bg-emerald-600 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-500">
           Nachrichten
+          <span id="msg-badge" class="hidden absolute -top-2 -right-2 min-w-[1.25rem] h-5 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center ring-2 ring-white"></span>
         </button>
         <button id="btn-auth" onclick="openAuthModal()" class="bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-900">
           Anmelden
@@ -272,6 +273,8 @@
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let currentUser = null;
+    let unreadCount = 0;
+    const BASE_TITLE = document.title;
     let isRegisterMode = false;
     let allListings = [];
     let favoriteIds = new Set();
@@ -750,9 +753,14 @@
         updateAuthUI();
         await loadFavorites();
         renderListings();
+        checkNewMessages();
       });
       await loadListings();
       if (allListings.length > 0) await openListingFromUrl();
+      await checkNewMessages();
+      // Alle 30 Sekunden und beim Zurückkehren in die App nach neuen Nachrichten schauen
+      setInterval(() => { if (!document.hidden) checkNewMessages(); }, 30000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewMessages(); });
     }
 
     function updateAuthUI() {
@@ -1126,6 +1134,52 @@
       }
     }
 
+    // Neue Nachrichten: rote Zahl am Knopf, im Seitentitel und (wo möglich) am App-Symbol
+    function setUnreadCount(count) {
+      unreadCount = count;
+      const badge = document.getElementById('msg-badge');
+      badge.textContent = count > 9 ? '9+' : String(count);
+      badge.classList.toggle('hidden', count === 0);
+      document.title = (count > 0 ? `(${count}) ` : '') + BASE_TITLE;
+      if ('setAppBadge' in navigator) {
+        (count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge()).catch(() => {});
+      }
+    }
+
+    async function checkNewMessages() {
+      if (!currentUser) {
+        setUnreadCount(0);
+        return;
+      }
+      const userId = currentUser.id;
+      const { count, error } = await db
+        .from('messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('receiver_id', userId)
+        .is('read_at', null);
+      if (error || !currentUser || currentUser.id !== userId) return;
+      const isNew = (count || 0) > unreadCount;
+      setUnreadCount(count || 0);
+      if (!isNew) return;
+      if (!document.getElementById('tab-messages').classList.contains('hidden')) {
+        await loadMessages();
+      } else {
+        showToast(count === 1 ? 'Du hast eine neue Nachricht!' : `Du hast ${count} neue Nachrichten!`);
+      }
+    }
+
+    async function markMessagesRead(messages) {
+      const ids = messages
+        .filter(m => m.receiver_id === currentUser.id && m.read_at === null)
+        .map(m => m.id);
+      if (ids.length === 0) return;
+      const { error } = await db
+        .from('messages')
+        .update({ read_at: new Date().toISOString() })
+        .in('id', ids);
+      if (!error) await checkNewMessages();
+    }
+
     async function loadMessages() {
       const container = document.getElementById('messages-list');
       if (!currentUser) {
@@ -1149,11 +1203,12 @@
         const isSender = m.sender_id === currentUser.id;
         const listing = allListings.find(l => l.id === m.listing_id);
         const listingTitle = listing ? listing.title : 'Inserat';
+        const isUnread = !isSender && m.read_at === null;
         return `
-          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div class="bg-white border ${isUnread ? 'border-red-400' : 'border-slate-200'} rounded-xl p-4 shadow-sm">
             <div class="flex justify-between items-center text-xs text-slate-500 mb-1">
               <span class="font-semibold ${isSender ? 'text-emerald-700' : 'text-blue-700'}">
-                ${isSender ? 'Gesendet' : 'Erhalten'} · ${esc(listingTitle)}
+                ${isSender ? 'Gesendet' : 'Erhalten'} · ${esc(listingTitle)}${isUnread ? ' <span class="ml-1 bg-red-600 text-white font-bold px-1.5 py-0.5 rounded">NEU</span>' : ''}
               </span>
               <span>${new Date(m.created_at).toLocaleString('de-DE')}</span>
             </div>
@@ -1170,6 +1225,7 @@
           </div>
         `;
       }).join('');
+      await markMessagesRead(data);
     }
 
     const LEGAL_TEXTS = {
