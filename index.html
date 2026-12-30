@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SH-Markt – Regionaler Marktplatz</title>
+  <meta name="description" content="Kleinanzeigen für Büdelsdorf, Rendsburg und Schleswig-Holstein: regional kaufen, verkaufen und verschenken.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SH-Markt">
+  <meta property="og:title" content="SH-Markt – Regionaler Marktplatz">
+  <meta property="og:description" content="Kleinanzeigen für Büdelsdorf, Rendsburg und Schleswig-Holstein: regional kaufen, verkaufen und verschenken.">
+  <meta property="og:image" content="https://sh-markt.de/icon%20512.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#047857">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -538,9 +544,33 @@
       renderListings();
     }
 
+    // Eigener Link pro Inserat: https://sh-markt.de/?inserat=<ID>
+    function getListingUrl(listingId) {
+      return `${window.location.origin}${window.location.pathname}?inserat=${encodeURIComponent(listingId)}`;
+    }
+
+    function setListingInUrl(listingId) {
+      const url = new URL(window.location.href);
+      if (listingId) url.searchParams.set('inserat', listingId);
+      else url.searchParams.delete('inserat');
+      window.history.replaceState(null, '', url);
+    }
+
+    async function openListingFromUrl() {
+      const listingId = new URLSearchParams(window.location.search).get('inserat');
+      if (!listingId) return;
+      if (allListings.some(l => l.id === listingId)) {
+        await openDetailModal(listingId);
+      } else {
+        setListingInUrl(null);
+        showToast('Dieses Inserat ist nicht mehr verfügbar.', 'error');
+      }
+    }
+
     async function openDetailModal(listingId) {
       const item = allListings.find(l => l.id === listingId);
       if (!item) return;
+      setListingInUrl(listingId);
       activeDetailListing = item;
       activeDetailImgIdx = cardImageIndex[listingId] || 0;
 
@@ -617,7 +647,7 @@
     async function shareActiveListing() {
       const item = activeDetailListing;
       if (!item) return;
-      const shareUrl = `${window.location.origin}${window.location.pathname}`;
+      const shareUrl = getListingUrl(item.id);
       const shareText = `${item.title} (${formatPrice(item)}) in ${item.location} auf SH-Markt`;
 
       if (navigator.share) {
@@ -669,6 +699,7 @@
     function closeDetailModal() {
       document.getElementById('detail-modal').classList.add('hidden');
       activeDetailListing = null;
+      setListingInUrl(null);
     }
 
     function renderExistingImagesPreview() {
@@ -721,6 +752,7 @@
         renderListings();
       });
       await loadListings();
+      if (allListings.length > 0) await openListingFromUrl();
     }
 
     function updateAuthUI() {
