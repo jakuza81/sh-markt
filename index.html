@@ -440,6 +440,61 @@
       return list.filter(url => typeof url === 'string' && /^https:\/\//i.test(url));
     }
 
+    // Fotos vor dem Hochladen verkleinern: grosse Fassung fürs Inserat, kleine für die Übersicht
+    const BIG_SUFFIX = '_gross.jpg';
+    const SMALL_SUFFIX = '_klein.jpg';
+
+    function getThumbUrl(url) {
+      return url.endsWith(BIG_SUFFIX) ? url.slice(0, -BIG_SUFFIX.length) + SMALL_SUFFIX : url;
+    }
+
+    async function resizeImage(blob, maxSide, quality) {
+      const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      return new Promise((resolve, reject) => canvas.toBlob(
+        result => result ? resolve(result) : reject(new Error('Bild konnte nicht verkleinert werden')),
+        'image/jpeg', quality
+      ));
+    }
+
+    async function uploadPhoto(blob, index) {
+      let big, small;
+      try {
+        big = await resizeImage(blob, 1600, 0.8);
+        small = await resizeImage(blob, 640, 0.72);
+      } catch (_e) {
+        throw new Error('Dieses Bildformat wird nicht unterstützt. Bitte nimm ein JPG- oder PNG-Foto.');
+      }
+      const base = `${currentUser.id}/${Date.now()}_${index}`;
+      const options = { contentType: 'image/jpeg', cacheControl: '31536000' };
+      const bucket = db.storage.from('listing-images');
+      for (const [suffix, file] of [[SMALL_SUFFIX, small], [BIG_SUFFIX, big]]) {
+        const { error } = await bucket.upload(base + suffix, file, options);
+        if (error) throw new Error(error.message);
+      }
+      return bucket.getPublicUrl(base + BIG_SUFFIX).data.publicUrl;
+    }
+
+    // Alte, noch grosse Fotos beim Speichern eines Inserats nachträglich verkleinern
+    async function shrinkExistingPhoto(url, index) {
+      if (url.endsWith(BIG_SUFFIX)) return url;
+      try {
+        const response = await fetch(url);
+        if (!response.ok) return url;
+        return await uploadPhoto(await response.blob(), index);
+      } catch (_e) {
+        return url;
+      }
+    }
+
     function formatPrice(item) {
       return item.price_type === 'Zu verschenken'
         ? 'Zu verschenken'
@@ -470,7 +525,7 @@
       cardImageIndex[listingId] = next;
       const imgEl = document.getElementById(`card-img-${listingId}`);
       const counterEl = document.getElementById(`card-img-counter-${listingId}`);
-      if (imgEl) imgEl.src = imgs[next];
+      if (imgEl) imgEl.src = getThumbUrl(imgs[next]);
       if (counterEl) counterEl.textContent = `${next + 1} / ${imgs.length}`;
     }
 
@@ -713,7 +768,7 @@
       }
       container.innerHTML = editingImages.map((url, idx) => `
         <div class="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200">
-          <img src="${esc(url)}" class="w-full h-full object-cover" />
+          <img src="${esc(getThumbUrl(url))}" class="w-full h-full object-cover" />
           <button type="button" onclick="removeExistingImage(${idx})" class="absolute top-0.5 right-0.5 bg-red-600 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center shadow">&times;</button>
         </div>
       `).join('');
@@ -912,7 +967,7 @@
         if (imgs.length > 0) {
           imageHtml = `
             <div class="relative w-full h-48 bg-slate-100 cursor-pointer" onclick="openDetailModal('${item.id}')" ontouchstart="handleTouchStart(event)" ontouchend="handleCardTouchEnd(event, '${item.id}')">
-              <img id="card-img-${item.id}" src="${esc(imgs[safeCurrentIdx])}" alt="${esc(item.title)}" class="w-full h-48 object-cover" />
+              <img id="card-img-${item.id}" src="${esc(getThumbUrl(imgs[safeCurrentIdx]))}" loading="lazy" alt="${esc(item.title)}" class="w-full h-48 object-cover" />
               ${favBtnHtml}
               ${imgs.length > 1 ? `
                 <button type="button" onclick="changeCardImage('${item.id}', -1, event)" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-black/70">‹</button>
@@ -1003,29 +1058,24 @@
 
       const fileInput = document.getElementById('new-image-file');
       const files = Array.from(fileInput.files || []);
-      const uploadedUrls = [];
+      const finalImages = [];
 
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const ext = file.name.split('.').pop();
-        const fileName = `${currentUser.id}/${Date.now()}_${i}.${ext}`;
-        const { error: uploadError } = await db.storage
-          .from('listing-images')
-          .upload(fileName, file);
-        if (uploadError) {
-          errEl.textContent = 'Bild-Upload fehlgeschlagen: ' + uploadError.message;
-          errEl.classList.remove('hidden');
-          submitBtn.disabled = false;
-          submitBtn.textContent = editingListingId ? 'Änderungen speichern' : 'Inserat veröffentlichen';
-          return;
+      try {
+        const total = editingImages.length + files.length;
+        for (let i = 0; i < total; i++) {
+          submitBtn.textContent = `Foto ${i + 1} von ${total}...`;
+          finalImages.push(i < editingImages.length
+            ? await shrinkExistingPhoto(editingImages[i], i)
+            : await uploadPhoto(files[i - editingImages.length], i));
         }
-        const { data: urlData } = db.storage
-          .from('listing-images')
-          .getPublicUrl(fileName);
-        uploadedUrls.push(urlData.publicUrl);
+      } catch (uploadError) {
+        errEl.textContent = 'Bild-Upload fehlgeschlagen: ' + uploadError.message;
+        errEl.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = editingListingId ? 'Änderungen speichern' : 'Inserat veröffentlichen';
+        return;
       }
-
-      const finalImages = [...editingImages, ...uploadedUrls];
+      submitBtn.textContent = 'Wird gespeichert...';
 
       const payload = {
         title: document.getElementById('new-title').value,
